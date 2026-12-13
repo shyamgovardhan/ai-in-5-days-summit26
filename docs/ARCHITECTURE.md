@@ -100,6 +100,14 @@ The FastAPI web dashboard ([web/server.py](../web/server.py), [web/index.html](.
 - **Input-Agnostic Voice Mode:** Transcribes spoken commuter requests and submits them through the same A2UI backend contract, reading responses aloud in Australian English (`en-AU`) where supported.
 - **Route Video Preview and In-Store Map:** Provides a staged preview modal per route card and displays the simulated aisle-by-aisle store map ([instore_map.png](../web/static/instore_map.png)) when `generate_instore_navigation` runs.
 
+### Optional A2UI REST Proxy (`proxy/`)
+
+While [web/server.py](../web/server.py) serves the interactive Sydney Google Maps dashboard, the standalone [proxy/](../proxy/) service provides an optional, headless Cloud Run REST gateway for external HTTP clients or custom frontends integrating with a deployed [Vertex AI Agent Engine](https://docs.cloud.google.com/agent-builder/agent-engine/overview) instance:
+
+- **Headless Upstream Bridging ([proxy/app.py](../proxy/app.py)):** Exposes `POST /chat` and `GET /healthz` so callers submit simple JSON payloads (`message`, `user_id`, optional `session_id`) without managing Google Cloud OAuth tokens or parsing Vertex AI `:streamQuery` frames.
+- **Auth, Tracing, and Stream Decoding:** Authenticates upstream via ADC, propagates W3C `traceparent` headers, scrubs PII from request logs, Base64-decodes embedded `<a2a_datapart_json>` A2UI blocks, and returns combined plain text plus structured `a2ui_messages`.
+- **Hardening and Deployment:** Enforces `fail-closed` HTTPS validation on `REASONING_ENGINE_URL`, restricts origins via `CORS_ALLOWED_ORIGINS`, publishes an OpenAPI 3.0.0 schema ([proxy/openapi.yaml](../proxy/openapi.yaml)), and deploys to Cloud Run with `--no-allow-unauthenticated` via `make deploy-proxy`. It is not required for local execution (`make run`, `make demo`, or `make eval`).
+
 ## Engineering Standards Verified in Repository
 
 - Python `>= 3.11` with `from __future__ import annotations`, modern built-in generic types, and Pydantic v2 `BaseModel` schemas.
