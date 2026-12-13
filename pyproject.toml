@@ -1,0 +1,79 @@
+[build-system]
+requires = ["setuptools>=69.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-in-5-days-summit26"
+version = "0.1.0"
+description = "Summit26 Multi-Agent Route and Shopping Optimiser ('The Butler') enhanced for full AgentOps rubric compliance with Google ADK."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+dependencies = [
+    "a2ui-agent-sdk>=0.1.0",
+    "fastapi>=0.115.0",
+    "google-adk[a2a,db]>=2.0.0",
+    "google-auth>=2.35.0",
+    "httpx>=0.27.0",
+    "mcp>=1.20.0",
+    "opentelemetry-api>=1.30.0",
+    "opentelemetry-sdk>=1.30.0",
+    "pydantic>=2.10.0",
+    "python-json-logger>=3.2.0",
+    "requests>=2.32.0",
+    "uvicorn>=0.32.0",
+]
+
+[project.optional-dependencies]
+eval = [
+    "google-adk[eval]>=2.0.0",
+]
+cloud = [
+    "google-cloud-aiplatform>=1.80.0",
+    "opentelemetry-exporter-gcp-trace>=1.8.0",
+    "opentelemetry-instrumentation-google-genai>=0.1.0",
+]
+dev = [
+    "mypy>=1.14.0",
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.24.0",
+    "ruff>=0.8.0",
+    "types-requests>=2.32.0",
+]
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["summit26*"]
+
+[tool.setuptools.package-data]
+summit26 = [
+    "data/*.json",
+    "agent_cards/*.json",
+    ".agent_engine_config.json",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+filterwarnings = [
+    "ignore:(ParallelAgent|LoopAgent|SequentialAgent) is deprecated in favor of Workflow:DeprecationWarning:summit26\\.sub_agents",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unused_ignores = true
+ignore_missing_imports = true
+mypy_path = "src"
+packages = ["summit26"]

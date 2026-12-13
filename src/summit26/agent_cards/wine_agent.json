@@ -1,0 +1,9 @@
+{
+  "name": "wine_agent",
+  "description": "Recommends paired wine varietals matching the dish profile and outputs strict JSON schemas.",
+  "version": "2.0.0",
+  "capabilities": [
+    "dev.sommelier.wine.pairing"
+  ],
+  "tools": []
+}

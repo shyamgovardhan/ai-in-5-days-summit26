@@ -1,0 +1,55 @@
+{
+  "name": "orchestrator_agent",
+  "description": "Centralised orchestrator agent ('The Butler') coordinating parallel domain sub-agents, route policy critique, in-store navigation, place reviews, and Human-in-the-Loop Click & Collect checkout.",
+  "version": "2.0.0",
+  "protocolVersion": "0.3.0",
+  "preferredTransport": "JSONRPC",
+  "capabilities": {},
+  "defaultInputModes": [
+    "text/plain"
+  ],
+  "defaultOutputModes": [
+    "application/json"
+  ],
+  "url": "https://<GCP_REGION>-aiplatform.googleapis.com/v1/projects/<GCP_PROJECT>/locations/<GCP_REGION>/reasoningEngines/<AGENT_ENGINE_ID>:query",
+  "skills": [
+    {
+      "id": "optimize_workflow",
+      "name": "optimize_workflow",
+      "description": "Coordinates domain sub-agents and MCP tools to compute three optimised Sydney travel and shopping routes.",
+      "tags": [
+        "maps",
+        "route",
+        "shopping"
+      ]
+    },
+    {
+      "id": "get_place_details_and_reviews",
+      "name": "get_place_details_and_reviews",
+      "description": "Retrieves grounded highlights, customer reviews, and opening hours for stores and fuel stations.",
+      "tags": [
+        "maps",
+        "reviews"
+      ]
+    },
+    {
+      "id": "generate_instore_navigation",
+      "name": "generate_instore_navigation",
+      "description": "Generates optimised aisle-by-aisle in-store shopping sequences.",
+      "tags": [
+        "in-store",
+        "navigation"
+      ]
+    },
+    {
+      "id": "submit_click_and_collect_order",
+      "name": "submit_click_and_collect_order",
+      "description": "Submits synthetic Click & Collect orders with Human-in-the-Loop approval for high-value or alcohol purchases.",
+      "tags": [
+        "commerce",
+        "hitl",
+        "checkout"
+      ]
+    }
+  ]
+}

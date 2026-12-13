@@ -1,0 +1,18 @@
+{
+  "name": "shopping_agent",
+  "description": "Queries supermarket and wine shop inventory tools via MCP to calculate availability, pricing, and pickup coordinates.",
+  "version": "2.0.0",
+  "capabilities": [
+    "dev.commerce.catalog.search"
+  ],
+  "tools": [
+    {
+      "name": "search_grocery_inventory",
+      "description": "Searches synthetic grocery store inventories for ingredient availability and cost."
+    },
+    {
+      "name": "search_wine_catalog",
+      "description": "Searches synthetic wine shop catalogs for varietal availability and pricing."
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+# Secrets, credentials, and local environment configuration
+.env
+.env.*
+!.env.example
+env.agent
+env.webapp
+*.pem
+*.key
+*.p12
+*credentials*.json
+*service-account*.json
+adc.json
+
+# Virtual environments
+.venv/
+venv/
+
+# Persistent SQLite session databases, ADK eval history, and runtime logs
+.adk/
+**/.adk/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.log
+
+# Python, test, and QA caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
+*.egg-info/
+dist/
+build/
+wheels/
+
+# Terraform state, plan, override, and provider cache
+terraform/.terraform/
+terraform/*.tfstate
+terraform/*.tfstate.*
+terraform/*.tfvars
+terraform/*.tfplan
+terraform/crash.log
+terraform/override.tf
+terraform/*_override.tf
+
+# OS, editor, and scratch artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+scratch/

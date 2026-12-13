@@ -1,0 +1,14 @@
+{
+  "name": "fuel_agent",
+  "description": "Queries the scoped MCP toolset for corridor fuel station prices, coordinates, and ratings.",
+  "version": "2.0.0",
+  "capabilities": [
+    "dev.logistics.fuel.optimization"
+  ],
+  "tools": [
+    {
+      "name": "get_fuel_stations",
+      "description": "Returns synthetic Sydney corridor fuel stations and fuel grade prices."
+    }
+  ]
+}

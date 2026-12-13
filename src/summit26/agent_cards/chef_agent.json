@@ -1,0 +1,9 @@
+{
+  "name": "chef_agent",
+  "description": "Generates structured recipes and standardised ingredient shopping lists for Biryani, Pizza, Sushi, and custom dishes.",
+  "version": "2.0.0",
+  "capabilities": [
+    "dev.culinary.recipe.generation"
+  ],
+  "tools": []
+}

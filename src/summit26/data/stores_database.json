@@ -1,0 +1,149 @@
+{
+  "groceries": [
+    {
+      "id": "harris_farm",
+      "name": "Harris Farm Markets (Premium Organic)",
+      "address": "Potts Point, Sydney NSW 2011",
+      "coords": "-33.8726,151.2238",
+      "rating": 4.8,
+      "inventory": {
+        "basmati rice": {"price": 5.99, "in_stock": true, "brand": "Lundberg Organic"},
+        "chicken": {"price": 12.99, "in_stock": true, "brand": "Mary's Free Range"},
+        "biryani spices": {"price": 8.99, "in_stock": true, "brand": "Premium Saffron Mix"},
+        "yogurt": {"price": 4.50, "in_stock": true, "brand": "Stonyfield Organic"},
+        "ghee": {"price": 11.99, "in_stock": true, "brand": "Ancient Organics Ghee"},
+        "pizza dough": {"price": 4.99, "in_stock": true, "brand": "Organic Rustic Dough"},
+        "mozzarella cheese": {"price": 6.50, "in_stock": true, "brand": "Buffalo Mozzarella"},
+        "tomato sauce": {"price": 3.99, "in_stock": true, "brand": "San Marzano Organic"},
+        "pepperoni": {"price": 7.99, "in_stock": true, "brand": "Premium Salumi"},
+        "basil": {"price": 2.99, "in_stock": true, "brand": "Fresh Organic Basil"},
+        "sushi rice": {"price": 5.50, "in_stock": true, "brand": "Koshihikari Premium"},
+        "salmon fillet": {"price": 18.99, "in_stock": true, "brand": "Sashimi Grade Salmon"},
+        "nori sheets": {"price": 4.99, "in_stock": true, "brand": "Organic Roasted Nori"},
+        "soy sauce": {"price": 3.50, "in_stock": true, "brand": "Yamasa Gluten Free"},
+        "wasabi": {"price": 5.99, "in_stock": true, "brand": "Real Wasabi Paste"}
+      }
+    },
+    {
+      "id": "woolworths",
+      "name": "Woolworths Town Hall Express",
+      "address": "George St, Sydney NSW 2000",
+      "coords": "-33.8736,151.2069",
+      "rating": 4.2,
+      "inventory": {
+        "basmati rice": {"price": 3.99, "in_stock": true, "brand": "Signature Select"},
+        "chicken": {"price": 7.99, "in_stock": true, "brand": "Foster Farms"},
+        "biryani spices": {"price": 4.49, "in_stock": true, "brand": "MDH Biryani Masala"},
+        "yogurt": {"price": 2.99, "in_stock": true, "brand": "Lucerne Plain Yogurt"},
+        "ghee": {"price": 6.99, "in_stock": true, "brand": "Nanak Pure Ghee"},
+        "pizza dough": {"price": 2.99, "in_stock": true, "brand": "Woolworths Bakery"},
+        "mozzarella cheese": {"price": 4.00, "in_stock": true, "brand": "Perfect 3 Cheese"},
+        "tomato sauce": {"price": 1.99, "in_stock": true, "brand": "Leggo's Pizza Sauce"},
+        "pepperoni": {"price": 4.50, "in_stock": true, "brand": "Primo Pepperoni"},
+        "basil": {"price": 1.50, "in_stock": true, "brand": "Fresh Basil Bunch"},
+        "sushi rice": {"price": 3.20, "in_stock": true, "brand": "SunRice Sushi Rice"},
+        "salmon fillet": {"price": 12.99, "in_stock": true, "brand": "Atlantic Salmon"},
+        "nori sheets": {"price": 2.99, "in_stock": true, "brand": "Obento Nori"},
+        "soy sauce": {"price": 1.80, "in_stock": true, "brand": "Kikkoman Soy"},
+        "wasabi": {"price": 2.50, "in_stock": true, "brand": "S&B Wasabi"}
+      }
+    },
+    {
+      "id": "coles",
+      "name": "Coles World Square (Discount)",
+      "address": "Pitt St, Sydney NSW 2000",
+      "coords": "-33.8770,151.2061",
+      "rating": 3.9,
+      "inventory": {
+        "basmati rice": {"price": 2.29, "in_stock": true, "brand": "Coles Basics"},
+        "chicken": {"price": 4.99, "in_stock": true, "brand": "Value Pack Chicken"},
+        "biryani spices": {"price": 1.99, "in_stock": true, "brand": "Coles Spices"},
+        "yogurt": {"price": 1.49, "in_stock": true, "brand": "Coles Plain Yogurt"},
+        "ghee": {"price": 4.29, "in_stock": true, "brand": "Standard Ghee"},
+        "pizza dough": {"price": 1.99, "in_stock": true, "brand": "Coles Basics"},
+        "mozzarella cheese": {"price": 3.00, "in_stock": true, "brand": "Coles Shredded"},
+        "tomato sauce": {"price": 1.20, "in_stock": true, "brand": "Coles Tomato Paste"},
+        "pepperoni": {"price": 3.20, "in_stock": true, "brand": "Coles Pepperoni"},
+        "basil": {"price": 1.00, "in_stock": true, "brand": "Coles Fresh Herb"},
+        "sushi rice": {"price": 2.10, "in_stock": true, "brand": "Coles White Rice"},
+        "salmon fillet": {"price": 9.99, "in_stock": true, "brand": "Coles Salmon Portion"},
+        "nori sheets": {"price": 1.99, "in_stock": true, "brand": "Coles Asian Nori"},
+        "soy sauce": {"price": 1.20, "in_stock": true, "brand": "Coles Soy Sauce"},
+        "wasabi": {"price": 1.50, "in_stock": true, "brand": "Coles Wasabi"}
+      }
+    }
+  ],
+  "wine_shops": [
+    {
+      "id": "vintage_cellars",
+      "name": "Vintage Cellars Boutique Wines",
+      "address": "Pitt St, Sydney NSW 2000",
+      "coords": "-33.8680,151.2090",
+      "rating": 4.9,
+      "inventory": {
+        "syrah": {"price": 45.00, "in_stock": true, "name": "Barossa Valley Shiraz 2021"},
+        "grenache": {"price": 38.00, "in_stock": true, "name": "McLaren Vale Grenache 2020"},
+        "sangiovese": {"price": 34.00, "in_stock": true, "name": "Tuscan Chianti Classico 2020"},
+        "chianti": {"price": 38.00, "in_stock": true, "name": "Ruffino Riserva Ducale"},
+        "pinot noir": {"price": 48.00, "in_stock": true, "name": "Yarra Valley Pinot Noir 2021"},
+        "chardonnay": {"price": 42.00, "in_stock": true, "name": "Margaret River Chardonnay"}
+      }
+    },
+    {
+      "id": "woolworths_wine",
+      "name": "BWS George St Wine Express",
+      "address": "George St, Sydney NSW 2000",
+      "coords": "-33.8736,151.2069",
+      "rating": 4.1,
+      "inventory": {
+        "syrah": {"price": 18.99, "in_stock": true, "name": "Penfolds Koonunga Hill Shiraz"},
+        "grenache": {"price": 15.99, "in_stock": true, "name": "Yalumba Bush Vine Grenache"},
+        "sangiovese": {"price": 16.99, "in_stock": true, "name": "Coriole Sangiovese"},
+        "chianti": {"price": 18.99, "in_stock": true, "name": "Barone Ricasoli Chianti"},
+        "pinot noir": {"price": 22.00, "in_stock": true, "name": "Tamar Ridge Pinot Noir"},
+        "chardonnay": {"price": 19.99, "in_stock": true, "name": "Devil's Lair Chardonnay"}
+      }
+    },
+    {
+      "id": "dan_murphys",
+      "name": "Dan Murphy's Double Bay",
+      "address": "New South Head Rd, Double Bay NSW 2028",
+      "coords": "-33.8778,151.2450",
+      "rating": 4.0,
+      "inventory": {
+        "syrah": {"price": 7.99, "in_stock": true, "name": "McGuigan Black Label Shiraz"},
+        "grenache": {"price": 9.99, "in_stock": true, "name": "De Bortoli Grenache"},
+        "sangiovese": {"price": 8.99, "in_stock": true, "name": "McGuigan Pinot Grigio/Sangiovese"},
+        "chianti": {"price": 10.99, "in_stock": true, "name": "Cantina Colli Chianti"},
+        "pinot noir": {"price": 9.99, "in_stock": true, "name": "Windy Peak Pinot Noir"},
+        "chardonnay": {"price": 8.99, "in_stock": true, "name": "Yellowglen Chardonnay"}
+      }
+    }
+  ],
+  "fuel_stations": [
+    {
+      "id": "bp",
+      "name": "BP Connect Premium Station",
+      "address": "Elizabeth St, Sydney NSW 2000",
+      "coords": "-33.8810,151.2010",
+      "rating": 4.7,
+      "prices": {"regular": 2.10, "premium": 2.35}
+    },
+    {
+      "id": "ampol",
+      "name": "Ampol Foodary (On-Route)",
+      "address": "Broadway, Sydney NSW 2000",
+      "coords": "-33.8890,151.1920",
+      "rating": 4.0,
+      "prices": {"regular": 1.95, "premium": 2.15}
+    },
+    {
+      "id": "seven_eleven",
+      "name": "7-Eleven Fuel Discount",
+      "address": "Parramatta Rd, Glebe NSW 2037",
+      "coords": "-33.8950,151.1810",
+      "rating": 4.3,
+      "prices": {"regular": 1.80, "premium": 1.98}
+    }
+  ]
+}

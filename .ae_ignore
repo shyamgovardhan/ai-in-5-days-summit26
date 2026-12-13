@@ -1,0 +1,13 @@
+.venv
+__pycache__
+.git
+.adk
+*.pyc
+*.pyo
+*.pyd
+.env
+tests
+eval
+terraform
+docs
+scratch

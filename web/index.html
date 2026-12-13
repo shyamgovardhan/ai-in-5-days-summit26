@@ -1,0 +1,1847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Agent Route Optimizer - Summit Live Demo</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0A0D14;
+            --surface-color: #161B26;
+            --border-color: #252D3D;
+            --text-primary: #F8FAFC;
+            --text-secondary: #94A3B8;
+            --g-blue: #4285F4;
+            --g-red: #EA4335;
+            --g-yellow: #FBBC05;
+            --g-green: #34A853;
+            --accent-cyan: #00E5FF;
+            --accent-green: #34A853;
+            --accent-purple: #D7AEFB;
+            --accent-gold: #FBBC05;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Google Sans', 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        /* Immersive voice session animations */
+        @keyframes pulseOrb {
+            0% { transform: scale(1.0); filter: blur(2px) drop-shadow(0 0 20px rgba(138, 180, 248, 0.6)); }
+            100% { transform: scale(1.15); filter: blur(1px) drop-shadow(0 0 45px rgba(160, 102, 255, 0.95)); }
+        }
+        @keyframes orbitWaves {
+            0% { transform: scale(1.0); opacity: 1; }
+            100% { transform: scale(1.5); opacity: 0; }
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Header Styling */
+        header {
+            background-color: rgba(22, 27, 38, 0.85);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-color);
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #ffffff 0%, var(--g-blue) 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .badge {
+            background: rgba(66, 133, 244, 0.1);
+            color: #8AB4F8;
+            border: 1px solid rgba(66, 133, 244, 0.2);
+            padding: 4px 12px;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        /* Dashboard Layout */
+        .dashboard {
+            display: flex;
+            flex: 1;
+            height: calc(100vh - 69px);
+            overflow: hidden;
+        }
+
+        /* Left Panel (Chat/Recipe) */
+        .left-panel {
+            width: 400px;
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            background-color: rgba(15, 23, 42, 0.5);
+        }
+
+        .chat-area {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .chat-bubble {
+            max-width: 85%;
+            padding: 14px 16px;
+            border-radius: 16px;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+
+        .bubble-user {
+            align-self: flex-end;
+            background-color: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-bottom-right-radius: 4px;
+        }
+
+        .bubble-agent {
+            align-self: flex-start;
+            background-color: rgba(30, 41, 59, 0.4);
+            border: 1px solid var(--border-color);
+            border-bottom-left-radius: 4px;
+            white-space: pre-wrap;
+        }
+
+        .input-area {
+            padding: 20px;
+            border-top: 1px solid var(--border-color);
+            background-color: rgba(15, 23, 42, 0.8);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        textarea {
+            width: 100%;
+            background-color: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px;
+            color: var(--text-primary);
+            resize: none;
+            outline: none;
+            font-size: 0.9rem;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        textarea:focus {
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 0 2px rgba(0, 229, 255, 0.2);
+        }
+
+        .btn-run {
+            background: linear-gradient(135deg, var(--g-blue) 0%, #1a73e8 100%);
+            color: #ffffff;
+            border: none;
+            padding: 12px;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, opacity 0.2s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(66, 133, 244, 0.3);
+        }
+
+        .btn-run:hover {
+            opacity: 0.95;
+            box-shadow: 0 6px 16px rgba(66, 133, 244, 0.4);
+        }
+
+        .btn-run:active {
+            transform: scale(0.98);
+        }
+
+        /* Center Panel (Map) */
+        .center-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        #map {
+            flex: 1;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Right Panel (Option Cards) */
+        .right-panel {
+            width: 360px;
+            border-left: 1px solid var(--border-color);
+            background-color: rgba(15, 23, 42, 0.7);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            overflow-y: auto;
+        }
+
+        .panel-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            letter-spacing: -0.3px;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+        }
+
+        /* Visual Cards */
+        .opt-card {
+            background-color: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 16px;
+            cursor: pointer;
+            transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .opt-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+        }
+
+        .opt-card-fastest::before { background-color: var(--accent-cyan); }
+        .opt-card-cheapest::before { background-color: var(--accent-green); }
+        .opt-card-premium::before { background-color: var(--accent-purple); }
+
+        .opt-card:hover {
+            transform: translateY(-2px);
+            border-color: rgba(255, 255, 255, 0.2);
+            box-shadow: 0 10px 20px -10px rgba(0, 0, 0, 0.5);
+        }
+
+        .opt-card.active {
+            border-color: rgba(255, 255, 255, 0.4);
+            background-color: rgba(30, 41, 59, 0.8);
+        }
+
+        .opt-card-fastest.active { box-shadow: 0 0 15px -5px rgba(0, 229, 255, 0.4); }
+        .opt-card-cheapest.active { box-shadow: 0 0 15px -5px rgba(0, 230, 118, 0.4); }
+        .opt-card-premium.active { box-shadow: 0 0 15px -5px rgba(224, 64, 251, 0.4); }
+
+        .opt-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .opt-title {
+            font-size: 0.95rem;
+            font-weight: 600;
+        }
+
+        .opt-badge {
+            font-size: 0.7rem;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+
+        .badge-fastest { background: rgba(0, 229, 255, 0.15); color: var(--accent-cyan); }
+        .badge-cheapest { background: rgba(0, 230, 118, 0.15); color: var(--accent-green); }
+        .badge-premium { background: rgba(224, 64, 251, 0.15); color: var(--accent-purple); }
+
+        .opt-stats {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            display: flex;
+            gap: 12px;
+        }
+
+        .opt-cost {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #ffffff;
+            margin-top: 4px;
+        }
+
+        .opt-stops {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            padding-top: 8px;
+            margin-top: 4px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .stop-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* Spinner */
+        .spinner {
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            border-left-color: #090D16;
+            animation: spin 1s linear infinite;
+            display: none;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Recipe Overlay Styling */
+        .recipe-overlay {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: 300px;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 16px;
+            z-index: 5;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        .recipe-overlay-title {
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+            color: #ffffff;
+            margin-bottom: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .recipe-overlay-subtitle {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--accent-cyan);
+            font-weight: 700;
+            margin-top: 10px;
+            margin-bottom: 6px;
+        }
+
+        .ingredients-checklist {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+
+        .ingredient-check-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+            color: var(--text-primary);
+            cursor: pointer;
+        }
+
+        .ingredient-check-item input[type="checkbox"] {
+            accent-color: var(--accent-cyan);
+            cursor: pointer;
+            width: 14px;
+            height: 14px;
+        }
+
+        .wine-pairing-footer {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            background: rgba(224, 64, 251, 0.08);
+            border: 1px solid rgba(224, 64, 251, 0.15);
+            padding: 8px 10px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .fulfillment-btn.active {
+            border-color: var(--accent-cyan) !important;
+            background: rgba(0, 229, 255, 0.1) !important;
+            box-shadow: 0 0 10px rgba(0, 229, 255, 0.2);
+            color: #ffffff !important;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header>
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4C9.11 4 6.6 5.64 5.35 8.04C2.34 8.36 0 10.91 0 14C0 17.31 2.69 20 6 20H19C21.76 20 24 17.76 24 15C24 12.36 21.95 10.22 19.35 10.04Z" fill="#4285F4"/>
+            </svg>
+            <h1>Google Cloud Summit 2026</h1>
+        </div>
+        <span class="badge">Sydney / Warrane • Builders Track 5</span>
+    </header>
+
+    <!-- Dashboard Body -->
+    <div class="dashboard">
+        
+        <!-- Left Panel: Chat and Recipe fallback -->
+        <div class="left-panel">
+            <div class="chat-area" id="chat-area">
+                <div class="chat-bubble bubble-agent">WelcomeSommelier! I am the Centralized Orchestrator Agent, 'The Butler'. 
+
+Please enter your baseline journey (Start, Destination) and a Dish name. I will concurrently coordinate all specialized domain experts in the background to optimize your route options (Fastest, Cheapest, and Premium).</div>
+            </div>
+            <div class="input-area">
+                <textarea id="user-prompt" rows="3" placeholder="I am at ICC Sydney. I live in Mortdale. I want to refuel and pick up ingredients for Pizza / Sushi / Biryani and matching wine..."></textarea>
+                <div style="display: flex; gap: 8px; width: 100%;">
+                    <button class="btn-voice" id="btn-voice" onclick="startVoiceSession()" style="background: rgba(66, 133, 244, 0.12); border: 1px solid rgba(66, 133, 244, 0.3); color: #8AB4F8; padding: 10px; border-radius: 10px; cursor: pointer; font-size: 1.1rem; display: flex; align-items: center; justify-content: center; width: 48px; transition: all 0.2s;" title="Speak to Gemini Live">🎤</button>
+                    <button class="btn-run" id="btn-run" onclick="submitPrompt()" style="flex-grow: 1;">
+                        <div class="spinner" id="spinner"></div>
+                        <span id="btn-text">🚀 Optimize Route</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Center Panel: Real Google Map -->
+        <div class="center-panel">
+            <div id="map"></div>
+            <!-- 3D Map Container (hidden by default) -->
+            <div id="map3d-container" style="display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 6;">
+                <!-- Controls overlay -->
+                <div style="position: absolute; top: 20px; left: 20px; z-index: 10; background: rgba(22, 27, 38, 0.95); border: 1px solid var(--border-color); padding: 12px 16px; border-radius: 12px; font-family: 'Google Sans', sans-serif; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.5); min-width: 210px;">
+                    <div style="font-size: 0.8rem; font-weight: 700; color: #ffffff;">🎥 3D Animation Controls</div>
+                    <div style="display: flex; flex-direction: column; gap: 4px;">
+                        <label for="speed-slider" style="font-size: 0.7rem; color: var(--text-secondary); display: flex; justify-content: space-between;">
+                            <span>Animation Speed</span>
+                            <span id="speed-val">0.05</span>
+                        </label>
+                        <input type="range" id="speed-slider" min="0" max="0.5" step="0.05" value="0.05" oninput="updateAnimationSpeed(this.value)" style="width: 100%; accent-color: var(--g-blue); cursor: pointer;" />
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 4px;">
+                        <label for="range-slider" style="font-size: 0.7rem; color: var(--text-secondary); display: flex; justify-content: space-between;">
+                            <span>Camera Range (Zoom)</span>
+                            <span id="range-val">600m</span>
+                        </label>
+                        <input type="range" id="range-slider" min="200" max="2000" step="50" value="600" oninput="updateAnimationRange(this.value)" style="width: 100%; accent-color: var(--g-blue); cursor: pointer;" />
+                    </div>
+                </div>
+                <button onclick="stop3DAnimation()" style="position: absolute; top: 20px; right: 20px; z-index: 10; background: rgba(22, 27, 38, 0.95); border: 1px solid var(--border-color); color: #ffffff; padding: 10px 16px; border-radius: 10px; font-family: 'Google Sans', sans-serif; font-size: 0.85rem; font-weight: 600; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.5); display: flex; align-items: center; gap: 4px;">✕ Exit 3D View</button>
+                <gmp-map-3d id="map3d" heading="0" tilt="65" range="600" style="width: 100%; height: 100%; display: block;"></gmp-map-3d>
+            </div>
+            <!-- Collapsible Floating Gourmet Recipe overlay -->
+            <div id="recipe-overlay" class="recipe-overlay" style="display: none;"></div>
+        </div>
+
+        <!-- Right Panel: Visual Cards list -->
+        <div class="right-panel">
+            <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px;">
+                <div class="panel-title" style="margin-bottom: 0;">Optimized Route Solutions</div>
+                <button id="btn-3d-flyover" onclick="start3DAnimation()"
+                    style="display: none; background: rgba(66, 133, 244, 0.08); border: 1px solid rgba(66, 133, 244, 0.25); color: #8AB4F8; padding: 10px 16px; border-radius: 10px; font-size: 0.8rem; font-weight: 700; cursor: pointer; transition: all 0.2s; align-items: center; justify-content: center; gap: 6px; width: 100%;">
+                    🎥 Play 3D Route Fly-Over
+                </button>
+            </div>
+            <div id="cards-container" style="display: flex; flex-direction: column; gap: 16px;">
+                <div style="color: var(--text-secondary); font-size: 0.85rem; text-align: center; padding-top: 40px;">
+                    Run optimization to render options...
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Google UCP Checkout Modal -->
+    <div id="ucp-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(11, 15, 25, 0.85); backdrop-filter: blur(8px); z-index: 100; align-items: center; justify-content: center;">
+        <div style="background: var(--surface-color); border: 1px solid var(--border-color); border-radius: 20px; width: 600px; max-width: 90%; padding: 24px; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6); display: flex; flex-direction: column; gap: 16px; position: relative;">
+            <button onclick="closeUcpModal()" style="position: absolute; top: 16px; right: 16px; background: transparent; border: none; color: var(--text-secondary); cursor: pointer; font-size: 1.2rem;">✕</button>
+            
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <span style="font-size: 1.5rem;">⚡</span>
+                <div>
+                    <h2 style="font-size: 1.2rem; font-weight: 700; color: #ffffff;">Google UCP Checkout Session</h2>
+                    <p style="font-size: 0.8rem; color: var(--text-secondary);">Universal Commerce Protocol (UCP) Mock Transaction Integration</p>
+                </div>
+            </div>
+            
+            <!-- Code view for UCP payload -->
+            <div style="background: var(--bg-color); border: 1px solid var(--border-color); border-radius: 12px; padding: 12px; font-family: monospace; font-size: 0.75rem; color: #E2E8F0; max-height: 200px; overflow-y: auto;">
+                <div style="color: var(--g-blue); margin-bottom: 6px; font-weight: bold;">[UCP-Agent Request Header & Payload]</div>
+                <pre id="ucp-payload-code">Generating payload...</pre>
+            </div>
+            
+            <!-- Execution log / state machine -->
+            <div style="background: rgba(15, 23, 42, 0.4); border: 1px solid var(--border-color); border-radius: 12px; padding: 16px;">
+                <div style="font-size: 0.8rem; font-weight: 600; color: #ffffff; margin-bottom: 12px; display: flex; justify-content: space-between;">
+                    <span>Transaction Flow Status</span>
+                    <span id="ucp-status-badge" style="color: var(--g-blue); font-weight: 700;">INITIALIZING</span>
+                </div>
+                <div id="ucp-log-container" style="display: flex; flex-direction: column; gap: 8px; font-size: 0.8rem; font-family: monospace; height: 160px; overflow-y: auto;">
+                    <!-- Logs will append here -->
+                </div>
+            </div>
+            
+            <!-- Actions -->
+            <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 8px;">
+                <button id="ucp-action-cancel" onclick="closeUcpModal()" style="background: transparent; border: 1px solid var(--border-color); color: var(--text-secondary); padding: 10px 16px; border-radius: 10px; font-size: 0.85rem; font-weight: 600; cursor: pointer;">Cancel</button>
+                <button id="ucp-action-run" style="background: linear-gradient(135deg, var(--g-blue) 0%, #1a73e8 100%); color: #ffffff; border: none; padding: 10px 20px; border-radius: 10px; font-size: 0.85rem; font-weight: 600; cursor: pointer; box-shadow: 0 4px 12px rgba(66, 133, 244, 0.3);">Authorize & Submit</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gemini Voice Chat Overlay -->
+    <div id="voice-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(11, 15, 25, 0.96); backdrop-filter: blur(12px); z-index: 200; align-items: center; justify-content: center; flex-direction: column; gap: 24px; font-family: 'Google Sans', sans-serif;">
+        <button onclick="stopVoiceSession()" style="position: absolute; top: 20px; right: 20px; background: transparent; border: none; color: var(--text-secondary); cursor: pointer; font-size: 1.2rem; font-weight: bold;">✕ Close Voice</button>
+        
+        <!-- Pulsing Gemini Orb -->
+        <div id="voice-orb" style="width: 120px; height: 120px; border-radius: 50%; background: radial-gradient(circle, #8ab4f8 0%, #a066ff 50%, #ff85a2 100%); filter: blur(2px) drop-shadow(0 0 20px rgba(138, 180, 248, 0.6)); animation: pulseOrb 2.0s infinite alternate; position: relative;">
+            <div style="position: absolute; width: 100%; height: 100%; border-radius: 50%; border: 2px solid rgba(255,255,255,0.4); transform: scale(1.1); animation: orbitWaves 1.5s infinite linear;"></div>
+        </div>
+        
+        <h2 id="voice-status" style="font-size: 1.3rem; font-weight: 700; color: #ffffff; margin-top: 12px; text-shadow: 0 2px 4px rgba(0,0,0,0.5);">Listening...</h2>
+        
+        <!-- Dynamic Canvas Waveform -->
+        <canvas id="waveform-canvas" width="400" height="80" style="width: 400px; height: 80px; max-width: 90%;"></canvas>
+        
+        <!-- Realtime Speech Transcript -->
+        <div id="voice-transcript" style="font-size: 1rem; color: var(--text-secondary); max-width: 600px; text-align: center; line-height: 1.5; font-style: italic; padding: 0 24px; min-height: 48px;">
+            "Say something like: I want sushi from Darling Harbour..."
+        </div>
+    </div>
+
+    <!-- In-Store Map Popup Modal -->
+    <div id="instore-map-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(11, 15, 25, 0.85); backdrop-filter: blur(8px); z-index: 101; align-items: center; justify-content: center;" onclick="closeInstoreMapModal()">
+        <div style="background: #1E293B; border: 1px solid var(--border-color); border-radius: 20px; padding: 20px; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6); display: flex; flex-direction: column; gap: 12px; max-width: 90%; max-height: 90%; position: relative;" onclick="event.stopPropagation()">
+            <button onclick="closeInstoreMapModal()" style="position: absolute; top: 16px; right: 16px; background: transparent; border: none; color: var(--text-secondary); cursor: pointer; font-size: 1.2rem;">✕</button>
+            <h3 style="font-size: 1rem; font-weight: 700; color: #ffffff; margin-bottom: 4px; display: flex; align-items: center; gap: 6px;">
+                <span>🚶</span> Optimized In-Store Navigation Map
+            </h3>
+            <img src="/static/instore_map.png" alt="In-Store Navigation Map" style="border-radius: 12px; max-width: 500px; max-height: 500px; object-fit: contain; border: 1px solid var(--border-color);" />
+            <p style="font-size: 0.75rem; color: var(--text-secondary); text-align: center; font-style: italic; margin-top: 4px;">
+                [Nano Banana] Map optimized for minimum shopping time.
+            </p>
+        </div>
+    </div>
+
+    <!-- Cinematic Video Preview Modal (Gemini Veo) -->
+    <div id="video-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(11, 15, 25, 0.96); backdrop-filter: blur(8px); z-index: 150; align-items: center; justify-content: center;" onclick="closeVideoModal()">
+        <div style="background: var(--surface-color); border: 1px solid var(--border-color); border-radius: 20px; width: 640px; max-width: 90%; padding: 24px; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6); display: flex; flex-direction: column; gap: 16px; position: relative;" onclick="event.stopPropagation()">
+            <button onclick="closeVideoModal()" style="position: absolute; top: 16px; right: 16px; background: transparent; border: none; color: var(--text-secondary); cursor: pointer; font-size: 1.2rem;">✕</button>
+            
+            <div>
+                <h3 style="font-size: 1.1rem; font-weight: 700; color: #ffffff; display: flex; align-items: center; gap: 8px;">
+                    <span>🎬</span> Gemini Veo: Cinematic Journey Preview
+                </h3>
+                <p style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 4px;">Dynamic video prompt synthesized from your waystops and optimized coordinates.</p>
+            </div>
+
+            <!-- Loader / Video Holder -->
+            <div id="video-viewport" style="background: #0B0F19; border: 1px solid var(--border-color); border-radius: 12px; aspect-ratio: 16/9; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; height: 320px;">
+                <!-- 3D Map for Veo Simulation -->
+                <gmp-map-3d id="map3d-veo" heading="0" tilt="70" range="350" style="width: 100%; height: 100%; display: none;"></gmp-map-3d>
+                
+                <!-- Loading state -->
+                <div id="video-loader" style="display: flex; flex-direction: column; align-items: center; gap: 12px; color: var(--text-secondary); font-family: monospace; font-size: 0.8rem;">
+                    <div class="spinner" style="border: 4px solid rgba(255,255,255,0.1); border-top: 4px solid var(--g-blue); border-radius: 50%; width: 44px; height: 44px; animation: spin 1s linear infinite; display: block;"></div>
+                    <div id="video-loader-status" style="margin-top: 6px;">Synthesizing scenery description...</div>
+                </div>
+            </div>
+
+            <!-- Prompt display -->
+            <div style="background: var(--bg-color); border: 1px solid var(--border-color); border-radius: 12px; padding: 12px; font-size: 0.75rem; line-height: 1.4;">
+                <div style="color: var(--accent-cyan); font-weight: bold; margin-bottom: 4px; font-family: monospace;">[Veo Generation Prompt]</div>
+                <div id="video-prompt-text" style="color: #ffffff; font-style: italic;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Real Google Maps Script with 3D capabilities -->
+    <script
+        src="https://maps.googleapis.com/maps/api/js?key=__MAPS_API_KEY_PLACEHOLDER__&v=alpha&libraries=maps3d&callback=initMap&loading=async"
+        defer></script>
+
+    <script>
+        const MAPS_API_KEY = "__MAPS_API_KEY_PLACEHOLDER__";
+        let map;
+        let activeRoutes = [];
+        let activePolyline = null;
+        let mapMarkers = [];
+        let directionsRenderer = null;
+        let directionsService = null;
+        let infoWindow;
+        let activeRoute = null;
+        let selectedFulfillmentMode = 'instore';
+        let currentIngredients = [];
+        let currentRecipeTitle = "";
+        
+        // 3D Animation state variables
+        let activeDetailedPath = [];
+        let animationFrameId = null;
+        let currentPathIndex = 0;
+        let isAnimating = false;
+        let carMarker = null;
+        let animationSpeed = 0.05;
+        let animationRange = 600;
+
+        // Custom Premium Dark Theme styles for Google Map
+        const darkMapStyles = [
+            { elementType: "geometry", stylers: [{ color: "#0f172a" }] },
+            { elementType: "labels.text.fill", stylers: [{ color: "#94a3b8" }] },
+            { elementType: "labels.text.stroke", stylers: [{ color: "#0f172a" }] },
+            {
+                featureType: "administrative",
+                elementType: "geometry.stroke",
+                stylers: [{ color: "#334155" }],
+            },
+            {
+                featureType: "road",
+                elementType: "geometry",
+                stylers: [{ color: "#1e293b" }],
+            },
+            {
+                featureType: "road",
+                elementType: "geometry.stroke",
+                stylers: [{ color: "#334155" }],
+            },
+            {
+                featureType: "road.highway",
+                elementType: "geometry",
+                stylers: [{ color: "#334155" }],
+            },
+            {
+                featureType: "water",
+                elementType: "geometry",
+                stylers: [{ color: "#020617" }],
+            },
+        ];
+
+        function initMap() {
+            // Instantiate map centered in Sydney
+            map = new google.maps.Map(document.getElementById("map"), {
+                center: { lat: -33.9200, lng: 151.1800 },
+                zoom: 11,
+                styles: darkMapStyles,
+                disableDefaultUI: true,
+                zoomControl: true
+            });
+
+            directionsService = new google.maps.DirectionsService();
+            directionsRenderer = new google.maps.DirectionsRenderer({
+                map: map,
+                suppressMarkers: true
+            });
+
+            infoWindow = new google.maps.InfoWindow();
+        }
+
+        async function submitPrompt() {
+            const textarea = document.getElementById("user-prompt");
+            const btn = document.getElementById("btn-run");
+            const spinner = document.getElementById("spinner");
+            const btnText = document.getElementById("btn-text");
+            const prompt = textarea.value.trim();
+
+            if (!prompt) return;
+
+            // Disable buttons & show spinner
+            textarea.disabled = true;
+            btn.disabled = true;
+            spinner.style.display = "block";
+            btnText.innerText = "Orchestrating...";
+
+            // Add User Chat Bubble
+            appendChatBubble(prompt, "user");
+            textarea.value = "";
+
+            // Create and append a loading reasoning bubble
+            const chatArea = document.getElementById("chat-area");
+            const reasoningBubble = document.createElement("div");
+            reasoningBubble.className = "chat-bubble bubble-agent";
+            reasoningBubble.style.padding = "0";
+            reasoningBubble.style.border = "none";
+            reasoningBubble.style.background = "transparent";
+            reasoningBubble.innerHTML = `
+                <details class="reasoning-details" style="border: 1px solid var(--border-color); border-radius: 16px; background: rgba(0, 229, 255, 0.03); overflow: hidden; width: 100%;" open>
+                    <summary style="padding: 12px 16px; font-weight: 700; color: var(--accent-cyan); cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; user-select: none;">
+                        <span style="display: flex; align-items: center; gap: 6px;">
+                            <span>🤖</span> <span>Orchestrating Agentic Network</span>
+                        </span>
+                        <span class="reasoning-status" style="font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 4px; background: rgba(0, 229, 255, 0.15); color: var(--accent-cyan);">RUNNING</span>
+                    </summary>
+                    <div class="reasoning-steps" style="padding: 14px; border-top: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 8px; font-size: 0.8rem; font-family: monospace; color: var(--text-secondary); max-height: 250px; overflow-y: auto; background: rgba(15, 23, 42, 0.4);">
+                        <div style="color: var(--text-primary);">➔ 🚀 Invoking Central Orchestrator Agent...</div>
+                    </div>
+                </details>
+            `;
+            chatArea.appendChild(reasoningBubble);
+            chatArea.scrollTop = chatArea.scrollHeight;
+
+            const promptLower = prompt.toLowerCase();
+            let steps = [];
+
+            if (promptLower.includes("coordinates") || promptLower.includes("tell me about") || promptLower.includes("review")) {
+                // Place Profile / Grounding Lite flow
+                steps = [
+                    "➔ 🗺️ Routing request: Place profile query detected...",
+                    "➔ 🔍 Invoking Google Maps Grounding Lite (API)...",
+                    "➔ 🌐 Fetching live place index details & customer reviews...",
+                    "➔ 📝 Compiling structured location review summary..."
+                ];
+            } else if (promptLower.includes("in-store") || promptLower.includes("navigation") || promptLower.includes("aisle")) {
+                // In-store navigation / Nano flow
+                steps = [
+                    "➔ 🚶 Routing request: In-store aisle navigation query detected...",
+                    "➔ 🍌 Invoking on-device Gemini Nano ('Nano Banana')...",
+                    "➔ 🧭 Computing optimized aisle purchase sequence...",
+                    "➔ 🖨️ Generating navigation flow map & duration stats..."
+                ];
+            } else {
+                // Multi-agent Route Optimization flow
+                steps = [
+                    "➔ 🍳 Invoking Chef Agent: Determining recipe & ingredients...",
+                    "➔ 🍷 Invoking Wine Agent: Fetching perfect wine pairings...",
+                    "➔ ⛽ Invoking Fuel Agent: Locating refuelling stations along corridors...",
+                    "➔ 🛒 Invoking Shopping Agent: Querying catalog inventories via MCP...",
+                    "➔ 🗺️ Invoking Route Optimizer: Calculating alternative route legs...",
+                    "➔ 🎨 Invoking A2UI Renderer: Building custom visual map components..."
+                ];
+            }
+
+            let currentStepIdx = 0;
+            const intervalId = setInterval(() => {
+                if (currentStepIdx < steps.length) {
+                    const stepsDiv = reasoningBubble.querySelector(".reasoning-steps");
+                    if (stepsDiv) {
+                        const newStep = document.createElement("div");
+                        newStep.style.color = "var(--text-primary)";
+                        newStep.innerText = steps[currentStepIdx];
+                        stepsDiv.appendChild(newStep);
+                        chatArea.scrollTop = chatArea.scrollHeight;
+                    }
+                    currentStepIdx++;
+                } else {
+                    clearInterval(intervalId);
+                }
+            }, 1800); // 1.8s per step covers ~11-12s
+
+            try {
+                const response = await fetch("/chat", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ prompt: prompt })
+                });
+                const data = await response.json();
+                
+                // Clear interval & finalize the logs
+                clearInterval(intervalId);
+                
+                // Append remaining steps if completed earlier
+                const stepsDiv = reasoningBubble.querySelector(".reasoning-steps");
+                if (stepsDiv) {
+                    while (currentStepIdx < steps.length) {
+                        const newStep = document.createElement("div");
+                        newStep.style.color = "var(--text-primary)";
+                        newStep.innerText = steps[currentStepIdx];
+                        stepsDiv.appendChild(newStep);
+                        currentStepIdx++;
+                    }
+                }
+                
+                // Update status badge to COMPLETED
+                const statusBadge = reasoningBubble.querySelector(".reasoning-status");
+                if (statusBadge) {
+                    statusBadge.innerText = "COMPLETED";
+                    statusBadge.style.background = "rgba(0, 230, 118, 0.15)";
+                    statusBadge.style.color = "var(--accent-green)";
+                }
+                
+                // Collapse it by default after completion so it doesn't crowd the chat
+                const detailsEl = reasoningBubble.querySelector(".reasoning-details");
+                if (detailsEl) {
+                    detailsEl.open = false;
+                }
+
+                if (data.text) {
+                    appendChatBubble(data.text, "agent");
+                }
+
+                if (data.trace_url) {
+                    appendChatBubble(
+                        `🤖 <b>Traces Sync Connected</b><br>` +
+                        `<a href="${data.trace_url}" ` +
+                        `target="_blank" style="color: var(--accent-cyan); font-weight: 600; text-decoration: underline;">` +
+                        `Open Live Agent Execution Graph in Vertex AI</a>`,
+                        "agent"
+                    );
+                }
+
+                if (data.a2ui_data && data.a2ui_data.components) {
+                    renderA2UI(data.a2ui_data.components);
+                }
+            } catch (e) {
+                clearInterval(intervalId);
+                if (reasoningBubble.parentNode) {
+                    reasoningBubble.parentNode.removeChild(reasoningBubble);
+                }
+                appendChatBubble("Failed to coordinate agents. Check your console logs.", "agent");
+                console.error(e);
+            } finally {
+                // Re-enable input
+                textarea.disabled = false;
+                btn.disabled = false;
+                spinner.style.display = "none";
+                btnText.innerText = "🚀 Optimize Route";
+            }
+        }
+
+        function appendChatBubble(text, role) {
+            const chatArea = document.getElementById("chat-area");
+            const bubble = document.createElement("div");
+            bubble.className = `chat-bubble bubble-${role}`;
+            bubble.innerHTML = text;
+            chatArea.appendChild(bubble);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        function renderA2UI(components) {
+            const container = document.getElementById("cards-container");
+            container.innerHTML = "";
+
+            // Find maps component to populate map routes
+            const mapsView = components.find(c => c.id === "maps-view");
+            if (mapsView && mapsView.properties && mapsView.properties.data) {
+                activeRoutes = mapsView.properties.data.routes || [];
+            }
+
+            // Toggle 3D Fly-Over button visibility
+            const btn3D = document.getElementById("btn-3d-flyover");
+            if (btn3D) {
+                btn3D.style.display = activeRoutes.length > 0 ? "flex" : "none";
+            }
+
+            // Render custom recipe component
+            const recipeComp = components.find(c => c.id === "recipe-details");
+            const recipeOverlay = document.getElementById("recipe-overlay");
+            if (recipeOverlay) {
+                if (recipeComp && recipeComp.properties && recipeComp.properties.data) {
+                    const data = recipeComp.properties.data;
+                    currentIngredients = data.ingredients || [];
+                    currentRecipeTitle = data.recipe_title || "";
+                    const ingredientsList = data.ingredients || [];
+                    
+                    let checklistHtml = "";
+                    ingredientsList.forEach(ing => {
+                        checklistHtml += `
+                            <label class="ingredient-check-item">
+                                <input type="checkbox" checked>
+                                <span>${ing}</span>
+                            </label>
+                        `;
+                    });
+
+                    let wineHtml = "";
+                    if (data.wine_pairings && data.wine_pairings.length > 0) {
+                        wineHtml = `
+                            <div class="wine-pairing-footer">
+                                <span>🍷 Varietals:</span>
+                                <span style="color: var(--accent-purple); font-weight: 600;">${data.wine_pairings.join(", ")}</span>
+                            </div>
+                        `;
+                    }
+
+                    recipeOverlay.innerHTML = `
+                        <div class="recipe-overlay-title">
+                            <span>🍳 Gourmet Recipe Hub</span>
+                        </div>
+                        <div style="font-size: 0.9rem; font-weight: 600; color: #ffffff; margin-bottom: 4px;">
+                            ${data.recipe_title}
+                        </div>
+                        <div class="recipe-overlay-subtitle">🛒 Ingredients Needed</div>
+                        <div class="ingredients-checklist">
+                            ${checklistHtml}
+                        </div>
+                        ${wineHtml}
+
+                        <div class="fulfillment-section" style="margin-top: 15px; border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 12px;">
+                            <div style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--accent-cyan); font-weight: 700; margin-bottom: 8px;">Fulfillment Mode</div>
+                            <div style="display: flex; gap: 8px; margin-bottom: 10px;">
+                                <button id="btn-shop-instore" class="fulfillment-btn" onclick="setFulfillmentMode('instore')" style="flex: 1; background: var(--surface-color); border: 1px solid var(--border-color); color: var(--text-primary); padding: 8px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px; transition: all 0.2s;">
+                                    🚶 In-Store
+                                </button>
+                                <button id="btn-click-collect" class="fulfillment-btn" onclick="setFulfillmentMode('click_collect')" style="flex: 1; background: var(--surface-color); border: 1px solid var(--border-color); color: var(--text-primary); padding: 8px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px; transition: all 0.2s;">
+                                    ⚡ Click-Collect
+                                </button>
+                            </div>
+                            <div id="fulfillment-details" style="font-size: 0.8rem; color: var(--text-secondary); min-height: 40px;">
+                                <!-- Filled dynamically -->
+                            </div>
+                        </div>
+                    `;
+                    recipeOverlay.style.display = "block";
+                } else {
+                    recipeOverlay.style.display = "none";
+                }
+            }
+
+            // Parse and create Option Cards
+            const cardComponents = components.filter(c => c.type === "Card");
+            
+            cardComponents.forEach(comp => {
+                const rId = comp.id.replace("card-", "");
+                const route = activeRoutes.find(r => r.id === rId);
+                
+                const card = document.createElement("div");
+                card.className = `opt-card opt-card-${rId}`;
+                card.onclick = () => selectRoute(rId);
+
+                // Calculate stop items text markup
+                let stopsMarkup = "";
+                if (route && route.waypoints) {
+                    stopsMarkup = route.waypoints.map(w => {
+                        let icon = "📍";
+                        if (w.name.includes("Ampol") || w.name.includes("BP") || w.name.includes("7-Eleven")) icon = "⛽";
+                        if (w.name.includes("Woolworths") || w.name.includes("Coles") || w.name.includes("Harris Farm")) icon = "🛒";
+                        if (w.name.includes("BWS") || w.name.includes("Vintage") || w.name.includes("Dan Murphy")) icon = "🍷";
+                        return `<div class="stop-item"><span>${icon}</span> ${w.name}</div>`;
+                    }).join("");
+                }
+
+                card.innerHTML = `
+                    <div class="opt-card-header">
+                        <span class="opt-title">${comp.properties.title}</span>
+                        <span class="opt-badge badge-${rId}">${rId.toUpperCase()}</span>
+                    </div>
+                    <div class="opt-stats">
+                        <span>⏱️ ${route ? route.waypoints.length + ' stops' : ''}</span>
+                    </div>
+                    <div class="opt-cost">${comp.properties.subtitle.split("|")[1] || comp.properties.subtitle}</div>
+                    <div class="opt-stops">
+                        ${stopsMarkup}
+                    </div>
+                    <div style="margin-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.05); padding-top: 8px; display: flex; justify-content: flex-end;">
+                        <button onclick="event.stopPropagation(); generateSceneryVideo('${rId}')" style="background: rgba(160, 102, 255, 0.12); border: 1px solid rgba(160, 102, 255, 0.25); color: #D7AEFB; font-size: 0.7rem; font-weight: 700; padding: 6px 12px; border-radius: 6px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 4px;" class="btn-veo-preview">
+                            🎬 Veo Preview
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            // Select first route as active
+            if (activeRoutes.length > 0) {
+                selectRoute(activeRoutes[0].id);
+            }
+        }
+
+        function selectRoute(routeId) {
+            // Toggle active card class
+            const cards = document.querySelectorAll(".opt-card");
+            cards.forEach(c => c.classList.remove("active"));
+            
+            const activeCard = document.querySelector(`.opt-card-${routeId}`);
+            if (activeCard) activeCard.classList.add("active");
+
+            const route = activeRoutes.find(r => r.id === routeId);
+            if (!route) return;
+
+            activeRoute = route;
+            updateFulfillmentDetails();
+
+            // Clear previous map shapes & directions
+            if (activePolyline) activePolyline.setMap(null);
+            if (directionsRenderer) directionsRenderer.setDirections({ routes: [] });
+            mapMarkers.forEach(m => m.setMap(null));
+            mapMarkers = [];
+
+            const path = [];
+            const bounds = new google.maps.LatLngBounds();
+            const wps = route.waypoints;
+
+            if (wps.length < 2) return;
+
+            // Parse waypoints and drop custom pins robustly
+            wps.forEach((wp, idx) => {
+                const coordsArr = wp.coords ? wp.coords.split(",") : [];
+                if (coordsArr.length === 2) {
+                    const lat = Number(coordsArr[0]);
+                    const lng = Number(coordsArr[1]);
+                    if (!isNaN(lat) && !isNaN(lng)) {
+                        const latLng = { lat: lat, lng: lng };
+                        path.push(latLng);
+                        bounds.extend(latLng);
+
+                        // Add custom lettered map marker
+                        const marker = new google.maps.Marker({
+                            position: latLng,
+                            map: map,
+                            label: {
+                                text: String.fromCharCode(65 + idx), // A, B, C, D
+                                color: "#090D16",
+                                fontWeight: "bold"
+                            },
+                            title: wp.name,
+                            icon: {
+                                path: google.maps.SymbolPath.CIRCLE,
+                                scale: 14,
+                                fillColor: route.color,
+                                fillOpacity: 1,
+                                strokeWeight: 2,
+                                strokeColor: "#ffffff",
+                            }
+                        });
+                        mapMarkers.push(marker);
+
+                        // Custom premium dark-styled InfoWindow on marker clicks
+                        marker.addListener("click", () => {
+                            const streetViewUrl = `https://maps.googleapis.com/maps/api/streetview?size=220x120&location=${wp.coords}&key=${MAPS_API_KEY}`;
+                            const contentString = `
+                                <div style="color: #0F172A; font-family: 'Google Sans', 'Outfit', sans-serif; padding: 4px; min-width: 240px; border-radius: 12px;">
+                                    <img src="${streetViewUrl}" alt="Street View" style="width: 100%; height: 120px; object-fit: cover; border-radius: 8px; margin-bottom: 8px; border: 1px solid #E2E8F0;" />
+                                    <h3 style="font-weight: 700; margin-bottom: 4px; font-size: 0.95rem; color: #1E293B;">📍 ${wp.name}</h3>
+                                    <p style="font-size: 0.75rem; color: #64748B; margin-bottom: 10px; line-height: 1.4;">A verified location stop along your optimized ${route.id} route corridor.</p>
+                                    <button onclick="askButlerAboutPlace('${wp.name.replace(/'/g, "\\'")}', '${wp.coords}')" style="
+                                        background: linear-gradient(135deg, var(--g-blue) 0%, #1a73e8 100%);
+                                        color: #ffffff;
+                                        border: none;
+                                        padding: 8px 12px;
+                                        border-radius: 8px;
+                                        font-size: 0.75rem;
+                                        font-weight: 600;
+                                        cursor: pointer;
+                                        width: 100%;
+                                        display: flex;
+                                        justify-content: center;
+                                        align-items: center;
+                                        gap: 4px;
+                                        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+                                    ">💬 Ask Butler about this place</button>
+                                </div>
+                            `;
+                            infoWindow.setContent(contentString);
+                            infoWindow.open(map, marker);
+                        });
+                    }
+                }
+            });
+
+            // Calculate real street directions via Google Maps Directions API
+            const origin = path[0];
+            const destination = path[path.length - 1];
+            const intermediateWaypoints = [];
+
+            for (let i = 1; i < path.length - 1; i++) {
+                intermediateWaypoints.push({
+                    location: path[i],
+                    stopover: true
+                });
+            }
+
+            if (directionsService && directionsRenderer) {
+                directionsService.route({
+                    origin: origin,
+                    destination: destination,
+                    waypoints: intermediateWaypoints,
+                    travelMode: google.maps.TravelMode.DRIVING
+                }, (result, status) => {
+                    if (status === google.maps.DirectionsStatus.OK) {
+                        // Configure custom color route styling dynamically before rendering
+                        directionsRenderer.setOptions({
+                            polylineOptions: {
+                                strokeColor: route.color,
+                                strokeOpacity: 0.8,
+                                strokeWeight: 6,
+                                map: map
+                            }
+                        });
+                        directionsRenderer.setDirections(result);
+                        
+                        // Extract all detailed coordinates along the route
+                        activeDetailedPath = [];
+                        const legs = result.routes[0].legs;
+                        legs.forEach(leg => {
+                            leg.steps.forEach(step => {
+                                activeDetailedPath.push(...step.path);
+                            });
+                        });
+                    } else {
+                        console.warn("Directions Service failed (status: " + status + "). Falling back to straight lines.");
+                        drawGeodesicFallback(path, route.color);
+                        // Fallback detailed path to waypoints
+                        activeDetailedPath = path;
+                    }
+                });
+            } else {
+                drawGeodesicFallback(path, route.color);
+                activeDetailedPath = path;
+            }
+
+            map.fitBounds(bounds);
+        }
+
+        function askButlerAboutPlace(name, coords) {
+            const textarea = document.getElementById("user-prompt");
+            textarea.value = `Tell me about ${name} at coordinates ${coords} and what customers say about it.`;
+            submitPrompt();
+        }
+
+        function setFulfillmentMode(mode) {
+            selectedFulfillmentMode = mode;
+            updateFulfillmentDetails();
+        }
+
+        function updateFulfillmentDetails() {
+            if (!activeRoute) return;
+            const detailsDiv = document.getElementById("fulfillment-details");
+            if (!detailsDiv) return;
+
+            // Find grocery stop
+            const grocWp = activeRoute.waypoints.find(w => 
+                w.name.includes("Woolworths") || 
+                w.name.includes("Coles") || 
+                w.name.includes("Harris Farm")
+            );
+            
+            const storeName = grocWp ? grocWp.name : "Local Store";
+
+            // Update active state of buttons
+            const btnInStore = document.getElementById("btn-shop-instore");
+            const btnClickCollect = document.getElementById("btn-click-collect");
+            
+            if (btnInStore && btnClickCollect) {
+                btnInStore.classList.remove("active");
+                btnClickCollect.classList.remove("active");
+                
+                if (selectedFulfillmentMode === 'instore') {
+                    btnInStore.classList.add("active");
+                    detailsDiv.innerHTML = `
+                        <p style="margin-bottom: 4px;">🚶 <b>Shop In-Store at:</b></p>
+                        <p style="color: #ffffff; margin-bottom: 6px;">${storeName}</p>
+                        <div style="display: flex; flex-direction: column; gap: 6px;">
+                            <button onclick="getInStoreNavigation('${storeName.replace(/'/g, "\\'")}')" style="
+                                background: rgba(0, 229, 255, 0.1);
+                                border: 1px solid rgba(0, 229, 255, 0.3);
+                                color: var(--accent-cyan);
+                                padding: 6px 12px;
+                                border-radius: 6px;
+                                font-size: 0.75rem;
+                                font-weight: 700;
+                                cursor: pointer;
+                                width: 100%;
+                                transition: all 0.2s;
+                            ">🚶 Get In-Store Navigation Map (Nano)</button>
+                            <button onclick="openInstoreMapModal()" style="
+                                background: rgba(224, 64, 251, 0.1);
+                                border: 1px solid rgba(224, 64, 251, 0.3);
+                                color: var(--accent-purple);
+                                padding: 6px 12px;
+                                border-radius: 6px;
+                                font-size: 0.75rem;
+                                font-weight: 700;
+                                cursor: pointer;
+                                width: 100%;
+                                transition: all 0.2s;
+                            ">🗺️ View In-Store Map (Nano)</button>
+                        </div>
+                    `;
+                } else {
+                    btnClickCollect.classList.add("active");
+                    detailsDiv.innerHTML = `
+                        <p style="margin-bottom: 6px;">⚡ <b>Click-and-Collect via UCP:</b></p>
+                        <button onclick="openUcpModal('${storeName.replace(/'/g, "\\'")}')" style="
+                            background: linear-gradient(135deg, var(--g-blue) 0%, #1a73e8 100%);
+                            color: #ffffff;
+                            border: none;
+                            padding: 6px 12px;
+                            border-radius: 6px;
+                            font-size: 0.75rem;
+                            font-weight: 700;
+                            cursor: pointer;
+                            width: 100%;
+                            transition: opacity 0.2s;
+                            box-shadow: 0 4px 10px rgba(66, 133, 244, 0.2);
+                        ">⚡ Initiate UCP Transaction</button>
+                    `;
+                }
+            }
+        }
+
+        function getInStoreNavigation(storeName) {
+            const textarea = document.getElementById("user-prompt");
+            textarea.value = `Generate in-store navigation for ${currentIngredients.join(", ")} at ${storeName}.`;
+            submitPrompt();
+        }
+
+        function openUcpModal(storeName) {
+            const modal = document.getElementById("ucp-modal");
+            if (!modal) return;
+            
+            // Build line items
+            const lineItems = currentIngredients.map((ing, idx) => {
+                return {
+                    id: `ing_item_${idx + 1}`,
+                    name: ing.charAt(0).toUpperCase() + ing.slice(1),
+                    quantity: 1,
+                    price: {
+                        amount: (3.50 + idx * 1.75).toFixed(2),
+                        currency: "AUD"
+                    }
+                };
+            });
+            
+            const payload = {
+                "capabilities": ["dev.ucp.shopping.checkout"],
+                "merchant": {
+                    "domain": storeName.toLowerCase().replace(/[^a-z0-9]/g, "") + ".com.au",
+                    "store_name": storeName
+                },
+                "line_items": lineItems,
+                "buyer": {
+                    "name": "Jane Doe",
+                    "email": "jane.doe@example.com",
+                    "phone": "+61 2 9382 0000",
+                    "shipping_address": {
+                        "street": "123 Main St",
+                        "city": "Sydney",
+                        "state": "NSW",
+                        "postcode": "2000",
+                        "country": "AU"
+                    }
+                },
+                "fulfillment": {
+                    "mode": "click_and_collect",
+                    "store_id": storeName.toLowerCase().replace(/[^a-z0-9]/g, "_")
+                }
+            };
+            
+            document.getElementById("ucp-payload-code").innerText = JSON.stringify(payload, null, 2);
+            
+            // Reset logs
+            const logContainer = document.getElementById("ucp-log-container");
+            logContainer.innerHTML = `
+                <div style="color: var(--text-secondary);">[System] Ready to initialize checkout with store ${storeName}...</div>
+            `;
+            
+            // Reset actions/status
+            document.getElementById("ucp-status-badge").innerText = "READY";
+            document.getElementById("ucp-status-badge").style.color = "var(--accent-cyan)";
+            
+            const btnRun = document.getElementById("ucp-action-run");
+            btnRun.innerText = "Authorize & Submit";
+            btnRun.disabled = false;
+            btnRun.style.opacity = "1";
+            btnRun.onclick = () => executeUcpCheckout(storeName);
+            
+            modal.style.display = "flex";
+        }
+
+        function closeUcpModal() {
+            const modal = document.getElementById("ucp-modal");
+            if (modal) modal.style.display = "none";
+        }
+
+        function openInstoreMapModal() {
+            const modal = document.getElementById("instore-map-modal");
+            if (modal) modal.style.display = "flex";
+        }
+
+        function closeInstoreMapModal() {
+            const modal = document.getElementById("instore-map-modal");
+            if (modal) modal.style.display = "none";
+        }
+
+        function executeUcpCheckout(storeName) {
+            const logContainer = document.getElementById("ucp-log-container");
+            const btnRun = document.getElementById("ucp-action-run");
+            const statusBadge = document.getElementById("ucp-status-badge");
+            
+            btnRun.disabled = true;
+            btnRun.style.opacity = "0.5";
+            
+            statusBadge.innerText = "PROCESSING";
+            statusBadge.style.color = "var(--accent-gold)";
+            
+            // Log 1: Session creation
+            logContainer.innerHTML += `<div style="color: #94A3B8; margin-top: 4px;">➔ POST /v1/checkout-sessions HTTP/1.1</div>`;
+            logContainer.scrollTop = logContainer.scrollHeight;
+            
+            setTimeout(() => {
+                const sessionId = 'ucs_' + Math.random().toString(36).substring(2, 10);
+                logContainer.innerHTML += `<div style="color: var(--accent-green);">✔ 201 Created. Session ID: ${sessionId}</div>`;
+                logContainer.scrollTop = logContainer.scrollHeight;
+                
+                // Log 2: Put updates
+                setTimeout(() => {
+                    logContainer.innerHTML += `<div style="color: #94A3B8; margin-top: 4px;">➔ PUT /v1/checkout-sessions/${sessionId} HTTP/1.1</div>`;
+                    logContainer.scrollTop = logContainer.scrollHeight;
+                    
+                    setTimeout(() => {
+                        logContainer.innerHTML += `<div style="color: var(--accent-green);">✔ 200 OK. Shipping & Click-Collect fees validated.</div>`;
+                        logContainer.scrollTop = logContainer.scrollHeight;
+                        
+                        // Log 3: Payment authorization
+                        setTimeout(() => {
+                            logContainer.innerHTML += `<div style="color: #94A3B8; margin-top: 4px;">[UCP] Requesting secure tokenized credentials...</div>`;
+                            logContainer.scrollTop = logContainer.scrollHeight;
+                            
+                            setTimeout(() => {
+                                logContainer.innerHTML += `<div style="color: var(--accent-green);">✔ 200 OK. Payment authorized via Google Wallet.</div>`;
+                                logContainer.scrollTop = logContainer.scrollHeight;
+                                
+                                // Log 4: Complete transaction
+                                setTimeout(() => {
+                                    logContainer.innerHTML += `<div style="color: #94A3B8; margin-top: 4px;">➔ POST /v1/checkout-sessions/${sessionId}/complete HTTP/1.1</div>`;
+                                    logContainer.scrollTop = logContainer.scrollHeight;
+                                    
+                                    setTimeout(() => {
+                                        const orderId = 'ord_' + Math.random().toString(36).substring(2, 10);
+                                        logContainer.innerHTML += `<div style="color: var(--accent-cyan); font-weight: bold; margin-top: 6px;">✔ TRANSACTION SUCCESSFUL!</div>`;
+                                        logContainer.innerHTML += `<div style="color: #ffffff;">Merchant Order ID: ${orderId}</div>`;
+                                        logContainer.innerHTML += `<div style="color: var(--text-secondary); font-size: 0.75rem;">Fulfillment Ready: Pick up in 15 minutes.</div>`;
+                                        logContainer.scrollTop = logContainer.scrollHeight;
+                                        
+                                        statusBadge.innerText = "SUCCESS";
+                                        statusBadge.style.color = "var(--accent-green)";
+                                        
+                                        btnRun.innerText = "Order Placed! ✓";
+                                    }, 1000);
+                                }, 800);
+                            }, 1000);
+                        }, 800);
+                    }, 800);
+                }, 800);
+            }, 1000);
+        }
+
+        function drawGeodesicFallback(path, color) {
+            activePolyline = new google.maps.Polyline({
+                path: path,
+                geodesic: true,
+                strokeColor: color,
+                strokeOpacity: 0.8,
+                strokeWeight: 6,
+                map: map
+            });
+        }
+
+        // --- 3D Animation Helper Functions ---
+
+        function getPointCoords(point) {
+            if (typeof point.lat === 'function') {
+                return { lat: point.lat(), lng: point.lng() };
+            }
+            return { lat: Number(point.lat), lng: Number(point.lng) };
+        }
+
+        function getBearing(from, to) {
+            const lat1 = from.lat * Math.PI / 180;
+            const lon1 = from.lng * Math.PI / 180;
+            const lat2 = to.lat * Math.PI / 180;
+            const lon2 = to.lng * Math.PI / 180;
+            
+            const dLon = lon2 - lon1;
+            const y = Math.sin(dLon) * Math.cos(lat2);
+            const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLon);
+            let heading = Math.atan2(y, x) * 180 / Math.PI;
+            if (heading < 0) heading += 360;
+            return heading;
+        }
+
+        function updateAnimationSpeed(val) {
+            animationSpeed = Number(val);
+            const speedValSpan = document.getElementById("speed-val");
+            if (speedValSpan) speedValSpan.innerText = val;
+        }
+
+        function updateAnimationRange(val) {
+            animationRange = Number(val);
+            const rangeValSpan = document.getElementById("range-val");
+            if (rangeValSpan) rangeValSpan.innerText = val + "m";
+            
+            const map3D = document.getElementById("map3d");
+            if (map3D) {
+                map3D.range = animationRange;
+            }
+        }
+
+        async function start3DAnimation() {
+            try {
+                if (!activeRoute || activeDetailedPath.length === 0) {
+                    alert("Please optimize a route first.");
+                    return;
+                }
+                
+                // Import libraries asynchronously to ensure elements are registered
+                const { MarkerElement, AltitudeMode } = await google.maps.importLibrary("maps3d");
+    
+                // Show 3D map container
+                const container3D = document.getElementById("map3d-container");
+                container3D.style.display = "block";
+                
+                // Get the static 3D map element
+                const map3D = document.getElementById("map3d");
+                if (!map3D) {
+                    alert("3D Map element not found.");
+                    return;
+                }
+                
+                // Create car marker with a styled raw Kangaroo emoji on canvas
+                if (carMarker) {
+                    carMarker.remove();
+                }
+                
+                carMarker = new MarkerElement({
+                    altitudeMode: AltitudeMode.RELATIVE_TO_GROUND,
+                    position: { ...getPointCoords(activeDetailedPath[0]), altitude: 15 }
+                });
+                
+                // Generate canvas-drawn emoji to guarantee synchronous WebGL texturing
+                const canvas = document.createElement("canvas");
+                canvas.width = 64;
+                canvas.height = 64;
+                const ctx = canvas.getContext("2d");
+                
+                ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
+                ctx.shadowBlur = 6;
+                ctx.shadowOffsetX = 0;
+                ctx.shadowOffsetY = 2;
+                
+                ctx.font = "48px sans-serif";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                
+                // Draw a white stroke behind it for high contrast/glow
+                ctx.strokeStyle = "rgba(255, 255, 255, 0.7)";
+                ctx.lineWidth = 4;
+                ctx.strokeText("🦘", 32, 32);
+                ctx.fillText("🦘", 32, 32);
+                
+                carMarker.appendChild(canvas);
+                map3D.appendChild(carMarker);
+    
+                // Reset speed and range sliders
+                const slider = document.getElementById("speed-slider");
+                if (slider) {
+                    slider.value = 0.05;
+                    updateAnimationSpeed(0.05);
+                }
+                const rangeSlider = document.getElementById("range-slider");
+                if (rangeSlider) {
+                    rangeSlider.value = 600;
+                    updateAnimationRange(600);
+                }
+                
+                currentPathIndex = 0;
+                isAnimating = true;
+                animateStep(map3D);
+            } catch (err) {
+                console.error("Error in start3DAnimation:", err);
+                alert("Could not start 3D Animation: " + err.message);
+            }
+        }
+
+        function interpolatePoints(p1, p2, ratio) {
+            return {
+                lat: p1.lat + (p2.lat - p1.lat) * ratio,
+                lng: p1.lng + (p2.lng - p1.lng) * ratio
+            };
+        }
+
+        function animateStep(map3D) {
+            if (!isAnimating || currentPathIndex >= activeDetailedPath.length - 1) {
+                stop3DAnimation();
+                return;
+            }
+            
+            const index1 = Math.floor(currentPathIndex);
+            const index2 = Math.ceil(currentPathIndex);
+            const ratio = currentPathIndex - index1;
+            
+            const p1 = getPointCoords(activeDetailedPath[index1]);
+            const p2 = getPointCoords(activeDetailedPath[index2]);
+            const currentPoint = interpolatePoints(p1, p2, ratio);
+            
+            const nextPointRaw = activeDetailedPath[Math.min(index2 + 3, activeDetailedPath.length - 1)];
+            
+            // Calculate heading/bearing
+            let heading = 0;
+            if (nextPointRaw) {
+                const nextPoint = getPointCoords(nextPointRaw);
+                heading = getBearing(currentPoint, nextPoint);
+            }
+            
+            // Move the 3D map camera
+            map3D.center = currentPoint;
+            map3D.heading = heading;
+            map3D.range = animationRange;
+            
+            // Move the car marker's position (floating slightly above the street)
+            if (carMarker) {
+                carMarker.position = { ...currentPoint, altitude: 8 };
+            }
+            
+            // Increment the step index (dynamically controlled by slider speed)
+            currentPathIndex += animationSpeed; 
+            
+            animationFrameId = requestAnimationFrame(() => animateStep(map3D));
+        }
+
+        function stop3DAnimation() {
+            isAnimating = false;
+            if (animationFrameId) cancelAnimationFrame(animationFrameId);
+            
+            if (carMarker) {
+                carMarker.remove();
+                carMarker = null;
+            }
+            
+            const container3D = document.getElementById("map3d-container");
+            if (container3D) container3D.style.display = "none";
+        }
+
+        // --- Voice Butler / Gemini Live Simulation Logic ---
+
+        let recognition = null;
+        let isVoiceActive = false;
+        let synth = window.speechSynthesis;
+        let speechUtterance = null;
+        let waveformAnimId = null;
+        let silenceTimer = null;
+
+        function initVoiceRecognition() {
+            if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+                alert("Speech recognition not supported in this browser. Please use Chrome/Edge.");
+                return false;
+            }
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+            recognition.continuous = true; // Continuous listening for multi-sentence speech inputs
+            recognition.interimResults = true;
+            recognition.lang = 'en-AU'; // Set to Australian English for Sydney / Darling Harbour presentation!
+
+            recognition.onstart = () => {
+                document.getElementById("voice-status").innerText = "Listening to you...";
+                document.getElementById("voice-transcript").innerText = "";
+                startWaveformAnimation();
+            };
+
+            recognition.onresult = (event) => {
+                // Clear and restart silence timer on every speech feedback segment
+                if (silenceTimer) clearTimeout(silenceTimer);
+                silenceTimer = setTimeout(() => {
+                    console.log("Silence threshold reached. Stopping session.");
+                    recognition.stop();
+                }, 2200); // 2.2 seconds of silence signals end of user turn
+
+                let interimTranscript = '';
+                let finalTranscript = '';
+                for (let i = event.resultIndex; i < event.results.length; ++i) {
+                    if (event.results[i].isFinal) {
+                        finalTranscript += event.results[i][0].transcript;
+                    } else {
+                        interimTranscript += event.results[i][0].transcript;
+                    }
+                }
+                const display = finalTranscript || interimTranscript;
+                document.getElementById("voice-transcript").innerText = `"${display}"`;
+            };
+
+            recognition.onerror = (event) => {
+                console.error("Speech Recognition Error:", event.error);
+                if (event.error !== 'no-speech') {
+                    document.getElementById("voice-status").innerText = "Speech Error: " + event.error;
+                }
+            };
+
+            recognition.onend = () => {
+                stopWaveformAnimation();
+                if (silenceTimer) {
+                    clearTimeout(silenceTimer);
+                    silenceTimer = null;
+                }
+                
+                const transcriptText = document.getElementById("voice-transcript").innerText.replace(/"/g, "").trim();
+                if (transcriptText && transcriptText.length > 2 && transcriptText !== "Say something like: I want sushi from Darling Harbour...") {
+                    document.getElementById("user-prompt").value = transcriptText;
+                    document.getElementById("voice-status").innerText = "Butler is thinking...";
+                    
+                    // Call backend agent optimization flow
+                    submitPrompt().then(() => {
+                        document.getElementById("voice-status").innerText = "Synthesized Voice feedback.";
+                        speakFeedback("Optimized route corridors successfully fetched. You can explore the options on the dashboard or run the 3D flyover.");
+                        setTimeout(stopVoiceSession, 3000);
+                    }).catch(err => {
+                        document.getElementById("voice-status").innerText = "Error: " + err.message;
+                    });
+                } else {
+                    document.getElementById("voice-status").innerText = "No speech detected. Try again.";
+                }
+            };
+            return true;
+        }
+
+        function startVoiceSession() {
+            if (synth.speaking) synth.cancel();
+            if (!recognition && !initVoiceRecognition()) return;
+            
+            isVoiceActive = true;
+            document.getElementById("voice-overlay").style.display = "flex";
+            
+            if (silenceTimer) {
+                clearTimeout(silenceTimer);
+                silenceTimer = null;
+            }
+            recognition.start();
+        }
+
+        function stopVoiceSession() {
+            isVoiceActive = false;
+            if (silenceTimer) {
+                clearTimeout(silenceTimer);
+                silenceTimer = null;
+            }
+            if (recognition) recognition.stop();
+            if (synth.speaking) synth.cancel();
+            stopWaveformAnimation();
+            document.getElementById("voice-overlay").style.display = "none";
+        }
+
+        function speakFeedback(text) {
+            if (!synth) return;
+            if (synth.speaking) synth.cancel();
+            
+            speechUtterance = new SpeechSynthesisUtterance(text);
+            speechUtterance.lang = 'en-AU'; // Australian English voice feedback!
+            speechUtterance.rate = 1.0;
+            
+            const voices = synth.getVoices();
+            const auVoice = voices.find(voice => voice.lang.includes('AU') || voice.lang.includes('en-AU'));
+            if (auVoice) speechUtterance.voice = auVoice;
+            
+            synth.speak(speechUtterance);
+        }
+
+        function startWaveformAnimation() {
+            const canvas = document.getElementById("waveform-canvas");
+            if (!canvas) return;
+            const ctx = canvas.getContext("2d");
+            let phase = 0;
+            
+            function draw() {
+                if (!isVoiceActive) return;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                ctx.strokeStyle = "rgba(138, 180, 248, 0.7)";
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                
+                const amplitude = 15 + Math.random() * 20; 
+                for (let x = 0; x < canvas.width; x++) {
+                    const y = canvas.height / 2 + Math.sin(x * 0.03 + phase) * amplitude * Math.sin(x * Math.PI / canvas.width);
+                    if (x === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
+                
+                phase += 0.15;
+                waveformAnimId = requestAnimationFrame(draw);
+            }
+            draw();
+        }
+
+        function stopWaveformAnimation() {
+            if (waveformAnimId) cancelAnimationFrame(waveformAnimId);
+        }
+
+        // --- Veo Video Generation Preview Mock Logic ---
+
+        // --- Veo Video Generation Preview Simulation Logic ---
+
+        let veoMarker = null;
+        let isVeoAnimating = false;
+        let veoPathIndex = 0;
+        let veoFrameId = null;
+
+        function generateSceneryVideo(routeId) {
+            const modal = document.getElementById("video-modal");
+            const loader = document.getElementById("video-loader");
+            const status = document.getElementById("video-loader-status");
+            const veoMap = document.getElementById("map3d-veo");
+            const promptText = document.getElementById("video-prompt-text");
+            
+            let prompt = "";
+            const route = activeRoutes.find(r => r.id === routeId);
+            const stopsText = route ? route.waypoints.map(w => w.name.split(",")[0]).join(" to ") : "your destinations";
+            
+            if (routeId === "fastest") {
+                prompt = `Cinematic 4K drone-tracking view of the fastest route corridors, flying from ${stopsText} under clear golden hour light, high fidelity, 60fps.`;
+            } else if (routeId === "cheapest") {
+                prompt = `First-person cinematic vehicle camera driving the optimized budget pathway via ${stopsText}, warm sunny morning lighting, realistic shadows, Veo model.`;
+            } else {
+                prompt = `Premium photorealistic fly-over drive connecting premium grocers and matching wine cellars across ${stopsText}, hyper-detailed street reflections at sunset, 4K resolution.`;
+            }
+            
+            // Reset overlay and animation states
+            modal.style.display = "flex";
+            if (veoMap) veoMap.style.display = "none";
+            loader.style.display = "flex";
+            stopVeoAnimation();
+            
+            promptText.innerText = `"${prompt}"`;
+            status.innerText = "Analyzing optimized route waypoints...";
+            
+            setTimeout(() => {
+                status.innerText = "Synthesizing cinematic 3D landscape context prompts...";
+            }, 1200);
+            
+            setTimeout(() => {
+                status.innerText = "Veo engine: Compiling photorealistic video segments (1080p, 60fps)...";
+            }, 2400);
+            
+            setTimeout(() => {
+                loader.style.display = "none";
+                startVeoAnimation();
+            }, 3600);
+        }
+
+        async function startVeoAnimation() {
+            try {
+                const map3D = document.getElementById("map3d-veo");
+                if (!map3D) return;
+                
+                const { MarkerElement, AltitudeMode } = await google.maps.importLibrary("maps3d");
+                
+                map3D.style.display = "block";
+                
+                if (veoMarker) {
+                    veoMarker.remove();
+                }
+                
+                veoMarker = new MarkerElement({
+                    altitudeMode: AltitudeMode.RELATIVE_TO_GROUND,
+                    position: { ...getPointCoords(activeDetailedPath[0]), altitude: 15 }
+                });
+                
+                // Draw Kangaroo on canvas
+                const canvas = document.createElement("canvas");
+                canvas.width = 64;
+                canvas.height = 64;
+                const ctx = canvas.getContext("2d");
+                ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
+                ctx.shadowBlur = 6;
+                ctx.font = "48px sans-serif";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.strokeStyle = "rgba(255, 255, 255, 0.7)";
+                ctx.lineWidth = 4;
+                ctx.strokeText("🦘", 32, 32);
+                ctx.fillText("🦘", 32, 32);
+                
+                veoMarker.appendChild(canvas);
+                map3D.appendChild(veoMarker);
+                
+                veoPathIndex = 0;
+                isVeoAnimating = true;
+                animateVeoStep(map3D);
+            } catch (err) {
+                console.error("Error in startVeoAnimation:", err);
+            }
+        }
+
+        function animateVeoStep(map3D) {
+            if (!isVeoAnimating || veoPathIndex >= activeDetailedPath.length - 1) {
+                stopVeoAnimation();
+                // Loop the video simulation automatically!
+                setTimeout(startVeoAnimation, 500);
+                return;
+            }
+            
+            const index1 = Math.floor(veoPathIndex);
+            const index2 = Math.ceil(veoPathIndex);
+            const ratio = veoPathIndex - index1;
+            
+            const p1 = getPointCoords(activeDetailedPath[index1]);
+            const p2 = getPointCoords(activeDetailedPath[index2]);
+            const currentPoint = interpolatePoints(p1, p2, ratio);
+            
+            const nextPointRaw = activeDetailedPath[Math.min(index2 + 3, activeDetailedPath.length - 1)];
+            let heading = 0;
+            if (nextPointRaw) {
+                const nextPoint = getPointCoords(nextPointRaw);
+                heading = getBearing(currentPoint, nextPoint);
+            }
+            
+            map3D.center = currentPoint;
+            map3D.heading = heading;
+            map3D.range = 350; 
+            map3D.tilt = 70;
+            
+            if (veoMarker) {
+                veoMarker.position = { ...currentPoint, altitude: 8 };
+            }
+            
+            veoPathIndex += 0.08; 
+            veoFrameId = requestAnimationFrame(() => animateVeoStep(map3D));
+        }
+
+        function stopVeoAnimation() {
+            isVeoAnimating = false;
+            if (veoFrameId) cancelAnimationFrame(veoFrameId);
+            if (veoMarker) {
+                veoMarker.remove();
+                veoMarker = null;
+            }
+            const map3D = document.getElementById("map3d-veo");
+            if (map3D) map3D.style.display = "none";
+        }
+
+        function closeVideoModal() {
+            stopVeoAnimation();
+            const modal = document.getElementById("video-modal");
+            if (modal) modal.style.display = "none";
+        }
+    </script>
+</body>
+</html>

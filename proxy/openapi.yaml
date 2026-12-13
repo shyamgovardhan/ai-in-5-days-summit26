@@ -1,0 +1,55 @@
+openapi: 3.0.0
+info:
+  title: Summit26 A2UI Proxy API
+  description: Hardened proxy forwarding requests to the Summit26 Vertex AI Agent Engine deployment.
+  version: 2.0.0
+servers:
+  - url: https://ai-in-5-days-summit26-proxy-<project-hash>.<region>.run.app
+paths:
+  /chat:
+    post:
+      summary: Query the Summit26 Route and Shopping Optimiser
+      description: Sends a user prompt to the orchestrator agent and returns plain text plus A2UI messages.
+      operationId: queryAgent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                message:
+                  type: string
+                  description: Prompt text sent to the orchestrator agent.
+                user_id:
+                  type: string
+                  default: default_user
+                  description: Logical user identifier for session persistence.
+                session_id:
+                  type: string
+                  description: Optional existing session identifier.
+              required:
+                - message
+      responses:
+        '200':
+          description: Successful query execution.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  text:
+                    type: string
+                    description: Combined plain-text summary and A2UI markup parts.
+                  a2ui_messages:
+                    type: array
+                    items:
+                      type: object
+                      description: Parsed A2UI component operations.
+  /healthz:
+    get:
+      summary: Service health probe
+      operationId: healthCheck
+      responses:
+        '200':
+          description: Service is healthy.
