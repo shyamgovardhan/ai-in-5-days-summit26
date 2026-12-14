@@ -9,7 +9,6 @@ from google.adk.apps.app import App, EventsCompactionConfig, ResumabilityConfig
 from google.adk.memory import BaseMemoryService
 from google.adk.runners import Runner
 from google.adk.sessions import BaseSessionService
-from google.adk.tools.agent_tool import AgentTool
 from google.adk.tools.function_tool import FunctionTool
 from google.adk.tools.load_memory_tool import load_memory
 from google.genai import types
@@ -73,7 +72,9 @@ class SummitAgentFactory:
             after_model_callback=DEFAULT_A2UI_CALLBACK.handle_model_response,
             after_agent_callback=DEFAULT_MEMORY_CONSOLIDATOR.after_agent_callback,
             tools=[
-                AgentTool(agent=self._workflow.route_research_and_plan_pipeline),
+                # ADK 2.16.1 wraps BaseNode/Workflow into NodeTool at runtime; upstream ToolUnion
+                # typing omits BaseNode.
+                self._workflow.route_research_and_plan_pipeline,  # type: ignore[list-item]
                 FunctionTool(func=self._tools.optimize_workflow),
                 FunctionTool(func=self._tools.validate_route_budget_and_policy),
                 FunctionTool(func=self._tools.submit_click_and_collect_order),

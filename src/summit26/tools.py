@@ -573,19 +573,23 @@ class SummitToolSuite:
         approval_summary: str,
         tool_context: ToolContext,
     ) -> dict[str, Any]:
-        """Approve a policy-compliant route plan and escalate out of the refinement LoopAgent.
+        """Approve a policy-compliant route plan for the ADK 2 workflow policy gate.
+
+        Records explicit approval state in session state so the deterministic
+        ``route_policy_gate`` node routes the graph to ``finalize_route_plan`` instead of
+        looping back to ``route_optimizer_planner``.
 
         Args:
             approval_summary: Concise explanation confirming all policy checks passed.
-            tool_context: Active ADK ``ToolContext`` whose ``actions.escalate`` flag exits the loop.
+            tool_context: Active ADK ``ToolContext`` carrying session state.
 
         Returns:
             Dictionary matching ``ApprovalExitOutput``.
         """
-        tool_context.actions.escalate = True
-        return ApprovalExitOutput(
-            summary=approval_summary.strip() or "All route policy checks passed."
-        ).model_dump(mode="json")
+        summary = approval_summary.strip() or "All route policy checks passed."
+        tool_context.state["route_plan_approved"] = True
+        tool_context.state["route_plan_approval_summary"] = summary
+        return ApprovalExitOutput(summary=summary).model_dump(mode="json")
 
     async def get_place_details_and_reviews(
         self,

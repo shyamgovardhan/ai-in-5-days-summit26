@@ -396,7 +396,8 @@ class TestSummitToolSuiteAndHitl:
             ctx,  # type: ignore[arg-type]
         )
         assert exit_res["status"] == "approved"
-        assert ctx.actions.escalate is True
+        assert ctx.state["route_plan_approved"] is True
+        assert ctx.state["route_plan_approval_summary"] == "Verified all three routes."
 
     def test_strict_pydantic_input_schemas_reject_extra_fields_and_invalid_values(self) -> None:
         with pytest.raises(ValidationError):

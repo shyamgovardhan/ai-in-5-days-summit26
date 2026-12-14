@@ -25,7 +25,7 @@ Summit26 applies six architectural patterns grounded in [Towards a Science of Sc
 
 1. **Centralised Orchestrator ("The Who"):** `orchestrator_agent` ("The Butler") acts as the single root broker on the reasoning tier (`gemini-2.5-flash`), enforcing spend policies and Human-in-the-Loop (HITL) checkout approvals.
 2. **Progressive Disclosure and Bundled Expertise ("The Why"):** Agent-to-Agent (A2A) agent cards ([agent_cards/](src/summit26/agent_cards/)) and scoped Model Context Protocol (MCP) tool filters keep each specialist context focused.
-3. **A2A Coordination and Concurrency ("The How"):** `ParallelAgent` fans out `chef_agent`, `wine_agent`, and `fuel_agent` concurrently (`gemini-2.5-flash-lite`) before shopping lookup and bounded `LoopAgent` policy critique.
+3. **A2A Coordination and Concurrency ("The How"):** An ADK 2 graph `Workflow` fans out `chef_agent`, `wine_agent`, and `fuel_agent` concurrently (`gemini-2.5-flash-lite`) into an explicit `JoinNode`, followed by shopping lookup and a deterministic bounded planner-critic policy cycle (`max_iterations=2`).
 4. **Decoupled Grounding via MCP ("The Data"):** All six synthetic catalogue and route tools sit behind [mcp_server.py](src/summit26/mcp_server.py) with strict Pydantic v2 validation and guided error responses.
 5. **Structured Agent-to-User Interface (A2UI) Handoff ("The Output"):** [a2ui.py](src/summit26/a2ui.py) enforces strict JSON payloads so typed CLI, web dashboard, and voice prompts render identically on Google Maps.
 6. **Day-2 Observability, Memory, and Guardrails:** Deterministic ADK plugins enforce `fail-closed` policy checks, Personally Identifiable Information (PII) redaction, structured JSON logs, nested OpenTelemetry (OTel) spans, context compaction, persistent sessions, and async memory consolidation.
@@ -114,7 +114,7 @@ GCP_PROJECT=<google-cloud-project-id> GCP_REGION=australia-southeast1 \
 | [main.py](main.py) | Local interactive CLI runner with HITL pause/resume approval prompts |
 | [web/](web/) | Sydney dark-theme web dashboard (FastAPI server, Google Maps overlay, 3D fly-over, voice mode) |
 | [proxy/](proxy/) | Optional Identity and Access Management (IAM) authenticated Cloud Run A2UI REST proxy and OpenAPI spec |
-| [tests/](tests/) & [eval/](eval/) | 42 offline `pytest` unit/integration tests and ADK golden evaluation suite |
+| [tests/](tests/) & [eval/](eval/) | 45 offline `pytest` unit/integration tests and ADK golden evaluation suite |
 | [terraform/](terraform/) | Terraform IaC for Google Cloud APIs, least-privilege IAM, Secret Manager bindings, and Artifact Registry |
 | [docs/](docs/) | Technical architecture reference ([ARCHITECTURE.md](docs/ARCHITECTURE.md)), architecture diagram, and web dashboard screenshots |
 | [.github/workflows/ci.yml](.github/workflows/ci.yml) | Automated CI pipeline (Ruff, Mypy strict, `pytest`, Terraform validation, ADK evaluation) |

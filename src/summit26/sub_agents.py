@@ -1,4 +1,4 @@
-"""Specialised Summit26 sub-agents implementing Parallel, Loop, and Sequential ADK patterns."""
+"""Specialised Summit26 sub-agents composed with ADK 2 graph-based Workflow orchestration."""
 
 from __future__ import annotations
 
@@ -6,11 +6,22 @@ import os
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
-from google.adk.agents import LlmAgent, LoopAgent, ParallelAgent, SequentialAgent
+from google.adk.agents import LlmAgent
+from google.adk.agents.context import Context
 from google.adk.tools.function_tool import FunctionTool
 from google.adk.tools.mcp_tool.mcp_session_manager import StdioConnectionParams
 from google.adk.tools.mcp_tool.mcp_toolset import McpToolset
+from google.adk.workflow import (
+    DEFAULT_ROUTE,
+    START,
+    BaseNode,
+    JoinNode,
+    RetryConfig,
+    Workflow,
+    node,
+)
 from mcp import StdioServerParameters
 
 from summit26.config import DEFAULT_CONFIG, DEFAULT_MODEL_ROUTER, ModelRouter, SummitConfig
@@ -22,23 +33,77 @@ from summit26.schemas import (
 from summit26.tools import DEFAULT_TOOL_SUITE, SummitToolSuite
 
 
+class RouteRefinementController:
+    """Deterministic routing and state-lifecycle controller for the planner-critic cycle."""
+
+    ITERATION_STATE_KEY: str = "route_refinement_iteration"
+    APPROVED_STATE_KEY: str = "route_plan_approved"
+    PLAN_STATE_KEY: str = "current_route_plan"
+
+    def __init__(self, *, max_iterations: int = 2) -> None:
+        if max_iterations < 1:
+            raise ValueError("max_iterations must be >= 1.")
+        self._max_iterations = max_iterations
+
+    @property
+    def max_iterations(self) -> int:
+        """Maximum planner-critic cycles permitted before forced terminal exit."""
+        return self._max_iterations
+
+    def evaluate_policy_gate(self, ctx: Context) -> dict[str, Any]:
+        """Emit deterministic graph routes (`approved` or `revise`) with a hard iteration cap."""
+        iteration = int(ctx.state.get(self.ITERATION_STATE_KEY, 0)) + 1
+        ctx.state[self.ITERATION_STATE_KEY] = iteration
+        approved = bool(ctx.state.get(self.APPROVED_STATE_KEY, False))
+
+        if approved or iteration >= self._max_iterations:
+            ctx.route = "approved"
+            return {
+                "route": "approved",
+                "approved_by_critic": approved,
+                "iteration": iteration,
+                "max_iterations": self._max_iterations,
+            }
+
+        ctx.state[self.APPROVED_STATE_KEY] = False
+        ctx.route = "revise"
+        return {
+            "route": "revise",
+            "approved_by_critic": False,
+            "iteration": iteration,
+            "max_iterations": self._max_iterations,
+        }
+
+    def finalize_route_plan(self, ctx: Context) -> Any:
+        """Return the validated route plan and reset cycle state for future turns in the session."""
+        plan = ctx.state.get(self.PLAN_STATE_KEY, {})
+        ctx.state[self.ITERATION_STATE_KEY] = 0
+        ctx.state[self.APPROVED_STATE_KEY] = False
+        return plan
+
+
 @dataclass(frozen=True)
 class SummitWorkflowBundle:
-    """Typed container holding all domain sub-agents and composed workflow agents."""
+    """Typed container holding all domain sub-agents, graph nodes, and the ADK 2 Workflow."""
 
     chef_agent: LlmAgent
     wine_agent: LlmAgent
     fuel_agent: LlmAgent
+    research_join: JoinNode
     shopping_agent: LlmAgent
-    parallel_domain_research: ParallelAgent
     route_optimizer_planner: LlmAgent
     route_policy_critic: LlmAgent
-    route_refinement_loop: LoopAgent
-    route_research_and_plan_pipeline: SequentialAgent
+    route_policy_gate: BaseNode
+    finalize_route_plan: BaseNode
+    refinement_controller: RouteRefinementController
+    route_research_and_plan_pipeline: Workflow
 
 
 class WorkflowPipelineFactory:
-    """Builds scoped MCP toolsets and the multi-agent Parallel -> Sequential -> Loop pipeline."""
+    """Builds scoped MCP toolsets and the ADK 2 graph-based multi-agent Workflow."""
+
+    MAX_CONCURRENCY: int = 3
+    MAX_REFINEMENT_ITERATIONS: int = 2
 
     def __init__(
         self,
@@ -78,7 +143,7 @@ class WorkflowPipelineFactory:
         )
 
     def build_workflow_bundle(self) -> SummitWorkflowBundle:
-        """Assemble all domain experts and the combined Sequential/Parallel/Loop workflow."""
+        """Assemble domain experts, JoinNode fan-in, policy gate, and the ADK 2 Workflow graph."""
         chef_agent = LlmAgent(
             name="chef_agent",
             description=(
@@ -104,7 +169,7 @@ class WorkflowPipelineFactory:
 
         wine_agent = LlmAgent(
             name="wine_agent",
-            description=("Certified sommelier recommending paired wine varietals in strict JSON."),
+            description="Certified sommelier recommending paired wine varietals in strict JSON.",
             model=self._router.select_model("fast", allow_fast_mock=True),
             instruction=(
                 "You are a certified sommelier pairing wines with international cuisine.\n"
@@ -133,9 +198,11 @@ class WorkflowPipelineFactory:
             tools=[self.build_scoped_mcp_toolset(["get_fuel_stations"])],
         )
 
-        parallel_domain_research = ParallelAgent(
-            name="parallel_domain_research",
-            sub_agents=[chef_agent, wine_agent, fuel_agent],
+        research_join = JoinNode(
+            name="research_join",
+            description=(
+                "Synchronises parallel recipe, wine, and fuel outputs before retail lookup."
+            ),
         )
 
         shopping_agent = LlmAgent(
@@ -182,7 +249,7 @@ class WorkflowPipelineFactory:
                 "5. Resolve every issue raised in any prior policy critique."
             ),
             output_schema=OptimizedRoutePlanOutput,
-            output_key="current_route_plan",
+            output_key=RouteRefinementController.PLAN_STATE_KEY,
         )
 
         route_policy_critic = LlmAgent(
@@ -201,8 +268,9 @@ class WorkflowPipelineFactory:
                 "2. All three profiles (fastest, cheapest, premium) are present.\n"
                 f"3. No route exceeds AUD ${self._config.hard_order_ceiling_aud:.0f}.\n"
                 "4. All stops match grounded Sydney catalog locations.\n\n"
-                "If all checks pass, call approve_route_plan immediately to exit the loop. "
-                "Otherwise list concrete, actionable corrections for route_optimizer_planner."
+                "If all checks pass, call approve_route_plan immediately so route_policy_gate "
+                "routes to finalize_route_plan. Otherwise list concrete, actionable corrections "
+                "for route_optimizer_planner."
             ),
             tools=[
                 FunctionTool(func=self._tools.validate_route_budget_and_policy),
@@ -211,18 +279,42 @@ class WorkflowPipelineFactory:
             output_key="route_policy_critique",
         )
 
-        route_refinement_loop = LoopAgent(
-            name="route_refinement_loop",
-            sub_agents=[route_optimizer_planner, route_policy_critic],
-            max_iterations=2,
+        refinement_controller = RouteRefinementController(
+            max_iterations=self.MAX_REFINEMENT_ITERATIONS
+        )
+        route_policy_gate = node(
+            refinement_controller.evaluate_policy_gate,
+            name="route_policy_gate",
+        )
+        finalize_route_plan = node(
+            refinement_controller.finalize_route_plan,
+            name="finalize_route_plan",
         )
 
-        route_research_and_plan_pipeline = SequentialAgent(
+        route_research_and_plan_pipeline = Workflow(
             name="route_research_and_plan_pipeline",
-            sub_agents=[
-                parallel_domain_research,
-                shopping_agent,
-                route_refinement_loop,
+            description=(
+                "ADK 2 graph workflow coordinating parallel recipe, wine, and fuel research, "
+                "explicit JoinNode fan-in to Sydney retail search, and a deterministic bounded "
+                "planner-critic policy refinement cycle."
+            ),
+            max_concurrency=self.MAX_CONCURRENCY,
+            retry_config=RetryConfig(max_attempts=2, initial_delay=1.0),
+            edges=[
+                (START, (chef_agent, wine_agent, fuel_agent)),
+                ((chef_agent, wine_agent, fuel_agent), research_join),
+                (research_join, shopping_agent),
+                (shopping_agent, route_optimizer_planner),
+                (route_optimizer_planner, route_policy_critic),
+                (route_policy_critic, route_policy_gate),
+                (
+                    route_policy_gate,
+                    {
+                        "revise": route_optimizer_planner,
+                        "approved": finalize_route_plan,
+                        DEFAULT_ROUTE: finalize_route_plan,
+                    },
+                ),
             ],
         )
 
@@ -230,11 +322,13 @@ class WorkflowPipelineFactory:
             chef_agent=chef_agent,
             wine_agent=wine_agent,
             fuel_agent=fuel_agent,
+            research_join=research_join,
             shopping_agent=shopping_agent,
-            parallel_domain_research=parallel_domain_research,
             route_optimizer_planner=route_optimizer_planner,
             route_policy_critic=route_policy_critic,
-            route_refinement_loop=route_refinement_loop,
+            route_policy_gate=route_policy_gate,
+            finalize_route_plan=finalize_route_plan,
+            refinement_controller=refinement_controller,
             route_research_and_plan_pipeline=route_research_and_plan_pipeline,
         )
 
